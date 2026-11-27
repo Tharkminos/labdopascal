@@ -1,274 +1,591 @@
-# Atividade - - - - -
-
-**1)** Qual a diferença quando movemos uma porta com uma distância de 0,10m a uma força de 10N e a uma distância de 2m com a mesma força? O que acontece com o Momento da força atuando?
-
--
--
--
-**2)** Temos o mesmo resultado quando mantemos a distância de 0,10m fixo, e mudamos o valor da força de 10N para 80? Justifique:
-
--
--
--
-
-**3)** Como a mudança no ângulo muda o torque(momento da força)?
-
--
--
--
-
-**4)** Ao aplicarmos uma mesma força em diferentes parte da porta, em qual distância conseguiremos abrir a força mais facilmente? Justifique
-
--
--
--
-
-**5)** Explique agora, o que você entendeu como Momento de uma força(torque)?
-
--
--
--
-
 $$$ p5js
 
-let intensidade, distancia, direcao;
-let portaAng = 0, velocidade = 0, ativo = false;
 
+let nivel = 0;
+let comandos = [];
+let robo;
+let executando = false;
+let indice = 0;
+let tempoPasso = 0;
+let mensagem = "MONTE O CAMINHO!";
+let resultado = "";
 
-const larguraPorta = 2;
-const massaPorta = 35;
-const escala = 165;
-const origem = {x: 225, y: 270};
+const W = 400;
+const H = 850;
 
-let botao, reiniciar;
+const COLUNAS = 6;
+const LINHAS = 5;
+const MAX_COMANDOS = 8;
+
+let fases = {
+  inicio: [0, 4],
+  fim: [5, 0],
+  obstaculos: []
+};
+
+let escala, offsetX, offsetY;
+let cell, boardX, boardY;
+let cy, seqY, btnY;
+
+const direcoes = {
+  cima: {x:0, y:-1, seta:"↑"},
+  baixo: {x:0, y:1, seta:"↓"},
+  esquerda: {x:-1, y:0, seta:"←"},
+  direita: {x:1, y:0, seta:"→"}
+};
 
 function setup() {
-  createCanvas(760, 560);
-  textFont('Arial');
-
-  intensidade = createSlider(0, 180, 65, 1);
-  distancia = createSlider(0.1, 2, 1.8, 0.05);
-  direcao = createSlider(-90, 90, 0, 1);
-
-  for (let s of [intensidade, distancia, direcao]) {
-    s.style('width', '175px');
-  }
-
-  botao = createButton('Aplicar força / Pausar');
-  botao.mousePressed(() => ativo = !ativo);
-
-  reiniciar = createButton('Fechar porta');
-  reiniciar.mousePressed(() => {
-    ativo = false;
-    portaAng = 0;
-    velocidade = 0;
-  });
+  createCanvas(windowWidth, windowHeight);
+  textFont("Arial");
+  gerarFase();
 }
 
-function draw() {
-  background(239, 242, 245);
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+}
 
-  const F = intensidade.value();
-  const r = distancia.value();
-  const desvio = radians(direcao.value());
+function n(lvl) {
+  return floor(lvl / 4) + 1;
+}
 
-  const moduloTorque = r * F * cos(desvio);
+// ================================================
+// GERAÇÃO DAS FASES
+// ================================================
 
-  // Momento de inércia de uma porta uniforme
-  const I = massaPorta * larguraPorta * larguraPorta / 3;
+function gerarFase() {
+  let inicio = [0, 4];
+  let fim = [5, 0];
 
-  const dt = min(deltaTime / 1000, 0.033) / 5;
+  let quantidade = min(n(nivel), 28);
+  let tentativa = 0;
 
-  // Simulação dinâmica
-  if (ativo) {
-    for (let i = 0; i < 5; i++) {
-      const tau = moduloTorque
-        - 20 * velocidade
-        - (abs(velocidade) > 0.0001
-          ? 2 * Math.sign(velocidade)
-          : 0);
+  while (tentativa < 1000) {
+    tentativa++;
 
-      velocidade += tau / I * dt;
-      portaAng += velocidade * dt;
+    let obstaculos = [];
 
-      // Limites físicos da porta
-      if (portaAng >= HALF_PI) {
-        portaAng = HALF_PI;
-        velocidade = 0;
+    while (obstaculos.length < quantidade) {
+      let x = floor(random(COLUNAS));
+      let y = floor(random(LINHAS));
+
+      let ocupado =
+        (x === inicio[0] && y === inicio[1]) ||
+        (x === fim[0] && y === fim[1]) ||
+        obstaculos.some(o => o[0] === x && o[1] === y);
+
+      if (!ocupado) {
+        obstaculos.push([x, y]);
       }
+    }
 
-      if (portaAng <= 0) {
-        portaAng = 0;
-        velocidade = 0;
+    if (existeCaminho(inicio, fim, obstaculos)) {
+      fases = {
+        inicio: inicio,
+        fim: fim,
+        obstaculos: obstaculos
+      };
+
+      iniciarNivel();
+      return;
+    }
+  }
+
+  fases = {
+    inicio: inicio,
+    fim: fim,
+    obstaculos: []
+  };
+
+  iniciarNivel();
+}
+
+// ================================================
+// BUSCA BFS
+// ================================================
+
+function existeCaminho(inicio, fim, obstaculos) {
+  let fila = [inicio];
+  let visitados = new Set();
+
+  visitados.add(inicio[0] + "," + inicio[1]);
+
+  while (fila.length > 0) {
+    let atual = fila.shift();
+
+    let x = atual[0];
+    let y = atual[1];
+
+    if (x === fim[0] && y === fim[1]) {
+      return true;
+    }
+
+    for (let d of Object.values(direcoes)) {
+      let nx = x + d.x;
+      let ny = y + d.y;
+
+      if (
+        nx < 0 || nx >= COLUNAS ||
+        ny < 0 || ny >= LINHAS
+      ) continue;
+
+      let bloqueado = obstaculos.some(
+        o => o[0] === nx && o[1] === ny
+      );
+
+      if (bloqueado) continue;
+
+      let chave = nx + "," + ny;
+
+      if (!visitados.has(chave)) {
+        visitados.add(chave);
+        fila.push([nx, ny]);
       }
     }
   }
 
+  return false;
+}
+
+// ================================================
+// DESENHO PRINCIPAL
+// ================================================
+
+function draw() {
+  background(240, 246, 252);
+
+  escala = min(width / W, height / H);
+
+  offsetX = (width - W * escala) / 2;
+  offsetY = (height - H * escala) / 2;
+
+  push();
+
+  translate(offsetX, offsetY);
+  scale(escala);
+
+  desenharJogo();
+  atualizar();
+
+  pop();
+}
+
+function desenharJogo() {
+
   // Cabeçalho
   noStroke();
-  fill(23, 42, 61);
-  rect(0, 0, width, 67);
+  fill(35, 67, 110);
+  rect(0, 0, W, 100);
 
   fill(255);
-  textSize(23);
+  textAlign(CENTER, CENTER);
   textStyle(BOLD);
-  text('ABRINDO UMA PORTA PESADA', 20, 30);
+  textSize(25);
+  text("ROBÔ E A ESTRELA", W/2, 35);
 
-  textStyle(NORMAL);
-  textSize(13);
-  fill(192, 211, 230);
-  text(
-    'Experimento: força, braço de alavanca e movimento de rotação',
-    20, 51
+  textSize(17);
+  text("FASE " + (nivel + 1), W/2, 72);
+
+  // Tabuleiro
+  cell = min(62, (W - 32) / COLUNAS);
+  boardX = (W - cell * COLUNAS) / 2;
+  boardY = 130;
+
+  fill(220, 230, 242);
+  rect(
+    boardX - 7,
+    boardY - 7,
+    cell * COLUNAS + 14,
+    cell * LINHAS + 14,
+    14
   );
 
-  // Parede e dobradiça
-  stroke(110, 120, 130);
-  strokeWeight(12);
-  line(70, 270, 225, 270);
+  for (let y = 0; y < LINHAS; y++) {
+    for (let x = 0; x < COLUNAS; x++) {
 
-  noStroke();
-  fill(220, 225, 230);
-  rect(20, 350, 710, 3);
+      let px = boardX + x * cell;
+      let py = boardY + y * cell;
 
-  // Porta vista de cima
-  push();
-  translate(origem.x, origem.y);
-  rotate(-portaAng);
+      let bloqueado = fases.obstaculos.some(
+        o => o[0] === x && o[1] === y
+      );
 
-  stroke(108, 63, 31);
-  strokeWeight(2);
-  fill(174, 112, 60);
-  rect(0, -13, larguraPorta * escala, 26, 4);
+      fill(bloqueado ? color(105,120,140) : color(255));
 
-  // Textura da madeira
-  stroke(218, 159, 99);
-  strokeWeight(1);
+      stroke(205,215,230);
+      strokeWeight(2);
 
-  for (let k = 12; k < larguraPorta * escala; k += 25) {
-    line(k, -9, k + 15, -9);
+      rect(px+2,py+2,cell-4,cell-4,9);
+
+      if (bloqueado) {
+        noStroke();
+        fill(255);
+        textSize(22);
+        text("✖",px+cell/2,py+cell/2);
+      }
+    }
   }
 
-  // Maçaneta
+  // Estrela
+  let gx = boardX + fases.fim[0]*cell + cell/2;
+  let gy = boardY + fases.fim[1]*cell + cell/2;
+
+  desenharEstrela(gx,gy,cell*0.34);
+
+  // Robô
+  desenharRobo(
+    boardX + robo.x*cell + cell/2,
+    boardY + robo.y*cell + cell/2,
+    cell*0.65
+  );
+
+  // Mensagem
+  fill(40,65,100);
   noStroke();
-  fill(220, 225, 235);
-  circle(1.8 * escala, 0, 14);
+  textSize(18);
+  textStyle(BOLD);
+  text(mensagem,W/2,boardY+cell*LINHAS+35);
 
-  // Ponto de aplicação da força
-  let p = r * escala;
-  fill(245, 153, 34);
-  circle(p, 0, 15);
+  // ==============================================
+  // SETAS - ESPAÇO MAIOR
+  // ==============================================
 
-  // Vetor força
-  if (F > 0) {
-    const a = -HALF_PI + desvio;
-    const tam = map(F, 0, 180, 0, 105);
+  cy = 590;
 
-    desenharSeta(
-      p, 0,
-      p + tam * cos(a),
-      tam * sin(a),
-      color(218, 55, 56)
+  desenharBotaoSeta(W/2,cy-58,"cima");
+  desenharBotaoSeta(W/2-68,cy+8,"esquerda");
+  desenharBotaoSeta(W/2,cy+8,"baixo");
+  desenharBotaoSeta(W/2+68,cy+8,"direita");
+
+  // ==============================================
+  // SEQUÊNCIA
+  // ==============================================
+
+  seqY = 705;
+
+  fill(35,65,100);
+  textSize(18);
+  text("SEQUÊNCIA DE COMANDOS",W/2,seqY);
+
+  for(let i=0;i<MAX_COMANDOS;i++) {
+
+    let x=25+i*44;
+    let y=seqY+27;
+
+    fill(
+      i<comandos.length ?
+      color(210,235,250) :
+      color(255)
+    );
+
+    stroke(205);
+    strokeWeight(2);
+
+    rect(x,y,39,40,8);
+
+    if(comandos[i]) {
+      noStroke();
+      fill(35,105,170);
+      textSize(25);
+      text(
+        direcoes[comandos[i]].seta,
+        x+19.5,
+        y+20
+      );
+    }
+  }
+
+  // ==============================================
+  // BOTÕES
+  // ==============================================
+
+  btnY = 815;
+
+  desenharBotao(
+    W/2-85,btnY,155,52,
+    "▶ JOGAR",
+    color(70,180,110)
+  );
+
+  desenharBotao(
+    W/2+85,btnY,155,52,
+    "↻ LIMPAR",
+    color(240,165,65)
+  );
+
+  if(resultado==="proximo") {
+    desenharBotao(
+      W/2,btnY+65,210,48,
+      "PRÓXIMA FASE →",
+      color(65,145,220)
     );
   }
 
-  pop();
-
-  // Eixo de rotação
-  noStroke();
-  fill(75, 85, 98);
-  circle(origem.x, origem.y, 25);
-
-  fill(195, 202, 213);
-  circle(origem.x, origem.y, 12);
-
-  fill(55, 70, 85);
-  textSize(13);
-  text('Dobradiças', 145, 305);
-
-  fill(30, 45, 60);
-  textSize(15);
-  text('Visão superior', 22, 96);
-
-  // Painel inferior
-  fill(255);
-  stroke(210, 217, 224);
-  strokeWeight(1);
-  rect(15, 373, 730, 171, 10);
-
-  noStroke();
-  fill(28, 45, 64);
-  textSize(15);
-  textStyle(BOLD);
-  text('Controles do experimento', 28, 397);
-  textStyle(NORMAL);
-
-  rotulo('Força', F + ' N', 28, 422);
-  rotulo('Distância', r.toFixed(2) + ' m', 28, 459);
-  rotulo('Desvio da perpendicular', direcao.value() + '°', 375, 422);
-
-  // Posição dos sliders
-  posicionar(intensidade, 150, 405);
-  posicionar(distancia, 150, 442);
-  posicionar(direcao, 548, 405);
-
-  botao.position(28, 503);
-  reiniciar.position(205, 503);
-
-  // Resultados
-  fill(22, 48, 72);
-  textSize(17);
-  textStyle(BOLD);
-
-  text(
-    'Torque: ' + moduloTorque.toFixed(1) + ' N·m',
-    475, 493
-  );
-
-  text(
-    'Abertura: ' + degrees(portaAng).toFixed(1) + '°',
-    475, 520
-  );
-
-  textStyle(NORMAL);
-  fill(50, 65, 78);
-  textSize(12);
-
-  text(
-    'Modelo: porta uniforme de 35 kg e 2 m; força tangencial positiva abre a porta.',
-    25, 360
-  );
-
-  if (portaAng >= HALF_PI - 0.0001) {
-    fill(24, 129, 85);
-    textSize(14);
-    text('Porta totalmente aberta (90°)', 430, 105);
+  if(resultado==="errou") {
+    fill(200,65,65);
+    textSize(17);
+    text("TENTE NOVAMENTE!",W/2,btnY+65);
   }
 }
 
-function rotulo(t, v, x, y) {
-  fill(45, 59, 75);
-  textSize(12);
-  text(t + ': ' + v, x, y);
+// ================================================
+// ELEMENTOS VISUAIS
+// ================================================
+
+function desenharBotaoSeta(x,y,d) {
+
+  noStroke();
+  fill(65,150,225);
+  circle(x,y,58);
+
+  fill(255);
+  textAlign(CENTER,CENTER);
+  textStyle(BOLD);
+  textSize(34);
+
+  text(direcoes[d].seta,x,y-1);
 }
 
-function posicionar(el, x, y) {
-  el.position(x, y);
-}
-
-function desenharSeta(x1, y1, x2, y2, cor) {
-  stroke(cor);
-  strokeWeight(4);
-  line(x1, y1, x2, y2);
-
-  push();
-  translate(x2, y2);
-  rotate(atan2(y2 - y1, x2 - x1));
+function desenharBotao(x,y,w,h,txt,cor) {
 
   noStroke();
   fill(cor);
-  triangle(0, 0, -13, -6, -13, 6);
+
+  rectMode(CENTER);
+  rect(x,y,w,h,12);
+  rectMode(CORNER);
+
+  fill(255);
+  textAlign(CENTER,CENTER);
+  textStyle(BOLD);
+  textSize(17);
+
+  text(txt,x,y);
+}
+
+function desenharRobo(x,y,s) {
+
+  push();
+  translate(x,y);
+
+  stroke(60,90,120);
+  strokeWeight(3);
+  line(0,-s*0.42,0,-s*0.58);
+
+  noStroke();
+  fill(255,205,60);
+  circle(0,-s*0.62,s*0.16);
+
+  fill(70,150,225);
+  stroke(40,100,160);
+  strokeWeight(2);
+
+  rectMode(CENTER);
+  rect(0,0,s*0.72,s*0.70,s*0.15);
+
+  noStroke();
+  fill(255);
+
+  circle(-s*0.15,-s*0.10,s*0.18);
+  circle(s*0.15,-s*0.10,s*0.18);
+
+  fill(40,60,90);
+
+  circle(-s*0.15,-s*0.10,s*0.08);
+  circle(s*0.15,-s*0.10,s*0.08);
+
+  stroke(255);
+  strokeWeight(2);
+
+  line(-s*0.12,s*0.16,s*0.12,s*0.16);
+
   pop();
+}
+
+function desenharEstrela(x,y,r) {
+
+  push();
+  translate(x,y);
+
+  fill(255,210,55);
+  noStroke();
+
+  beginShape();
+
+  for(let i=0;i<10;i++) {
+
+    let a=-HALF_PI+i*PI/5;
+    let rr=i%2===0?r:r*0.45;
+
+    vertex(cos(a)*rr,sin(a)*rr);
+  }
+
+  endShape(CLOSE);
+  pop();
+}
+
+// ================================================
+// INTERAÇÃO
+// ================================================
+
+function mousePressed() {
+
+  let mx=(mouseX-offsetX)/escala;
+  let my=(mouseY-offsetY)/escala;
+
+  if(executando) return;
+
+  if(dist(mx,my,W/2,cy-58)<31)
+    adicionar("cima");
+
+  if(dist(mx,my,W/2-68,cy+8)<31)
+    adicionar("esquerda");
+
+  if(dist(mx,my,W/2,cy+8)<31)
+    adicionar("baixo");
+
+  if(dist(mx,my,W/2+68,cy+8)<31)
+    adicionar("direita");
+
+  if(
+    mx>W/2-165 && mx<W/2-5 &&
+    my>btnY-26 && my<btnY+26
+  ) {
+    jogar();
+  }
+
+  if(
+    mx>W/2+5 && mx<W/2+165 &&
+    my>btnY-26 && my<btnY+26
+  ) {
+    iniciarNivel();
+  }
+
+  if(
+    resultado==="proximo" &&
+    mx>W/2-105 && mx<W/2+105 &&
+    my>btnY+41 && my<btnY+89
+  ) {
+    nivel++;
+    gerarFase();
+  }
+}
+
+function adicionar(d) {
+
+  if(
+    comandos.length<MAX_COMANDOS &&
+    resultado===""
+  ) {
+    comandos.push(d);
+    mensagem="MUITO BEM! CONTINUE!";
+  }
+}
+
+// ================================================
+// EXECUÇÃO
+// ================================================
+
+function jogar() {
+
+  if(comandos.length===0) {
+    mensagem="ESCOLHA UMA SETA!";
+    return;
+  }
+
+  robo={
+    x:fases.inicio[0],
+    y:fases.inicio[1]
+  };
+
+  executando=true;
+  indice=0;
+  tempoPasso=millis();
+
+  resultado="";
+  mensagem="VAMOS LÁ!";
+}
+
+function atualizar() {
+
+  if(
+    !executando ||
+    millis()-tempoPasso<400
+  ) return;
+
+  tempoPasso=millis();
+
+  if(indice>=comandos.length) {
+
+    executando=false;
+    resultado="errou";
+    mensagem="FALTARAM COMANDOS!";
+
+    return;
+  }
+
+  let d=direcoes[comandos[indice]];
+
+  let nx=robo.x+d.x;
+  let ny=robo.y+d.y;
+
+  let bloqueado=fases.obstaculos.some(
+    o=>o[0]===nx&&o[1]===ny
+  );
+
+  if(
+    nx<0 || nx>=COLUNAS ||
+    ny<0 || ny>=LINHAS ||
+    bloqueado
+  ) {
+
+    executando=false;
+    resultado="errou";
+    mensagem="CAMINHO BLOQUEADO!";
+
+    return;
+  }
+
+  robo.x=nx;
+  robo.y=ny;
+
+  indice++;
+
+  if(
+    robo.x===fases.fim[0] &&
+    robo.y===fases.fim[1]
+  ) {
+
+    executando=false;
+    resultado="proximo";
+    mensagem="VOCÊ CONSEGUIU!";
+
+    return;
+  }
+
+  if(indice>=comandos.length) {
+
+    executando=false;
+    resultado="errou";
+    mensagem="TENTE OUTRO CAMINHO!";
+  }
+}
+
+// ================================================
+// REINICIALIZAÇÃO
+// ================================================
+
+function iniciarNivel() {
+
+  robo={
+    x:fases.inicio[0],
+    y:fases.inicio[1]
+  };
+
+  comandos=[];
+  executando=false;
+  indice=0;
+  resultado="";
+  mensagem="MONTE O CAMINHO!";
 }
 
 $$$
