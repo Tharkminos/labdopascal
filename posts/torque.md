@@ -1,10 +1,11 @@
 $$$ p5js
 
 
+
 // ==========================================
 // LABORATÓRIO DO PASCAL
-// JOGO: ROBÔ E A ESTRELA
-// TAMANHO FIXO: 400 x 850
+// ROBÔ E A ESTRELA
+// CANVAS FIXO: 400 x 850
 // ==========================================
 
 const W = 400;
@@ -13,7 +14,7 @@ const H = 850;
 const COLUNAS = 6;
 const LINHAS = 5;
 
-const MAX_COMANDOS = 8;
+const MAX_COMANDOS = 12;
 const INTERVALO = 450;
 
 let nivel = 0;
@@ -34,21 +35,32 @@ let proximoMovimento = 0;
 
 let mensagem = "Monte o caminho até a estrela!";
 
-let cell;
-let boardX;
-let boardY;
+let cell = 60;
+let boardX = 20;
+let boardY = 145;
 
-const cy = 590;
-const seqY = 705;
-const btnY = 815;
+const cy = 570;
+const seqY = 685;
+const btnY = 775;
 
 // ==========================================
 // CONFIGURAÇÃO
 // ==========================================
 
 function setup() {
-  createCanvas(W, H);
+  let canvas = createCanvas(W, H);
+
+  // Mantém o tamanho físico do canvas
+  canvas.elt.style.setProperty("width", "400px", "important");
+  canvas.elt.style.setProperty("height", "850px", "important");
+  canvas.elt.style.setProperty("max-width", "none", "important");
+  canvas.elt.style.display = "block";
+  canvas.elt.style.touchAction = "none";
+
+  pixelDensity(1);
+
   textFont("Arial");
+
   gerarFase();
 }
 
@@ -56,11 +68,12 @@ function draw() {
   background("#eaf3ff");
 
   desenharJogo();
+
   controlarExecucao();
 }
 
 // ==========================================
-// DESENHO PRINCIPAL
+// INTERFACE
 // ==========================================
 
 function desenharJogo() {
@@ -76,17 +89,17 @@ function desenharJogo() {
 
   textSize(25);
   textStyle(BOLD);
-  text("ROBÔ E A ESTRELA", W / 2, 32);
+  text("ROBÔ E A ESTRELA", 200, 32);
 
   textSize(16);
   textStyle(NORMAL);
-  text("Fase " + (nivel + 1), W / 2, 68);
+  text("Fase " + (nivel + 1), 200, 68);
 
   // Instrução
   fill("#1e3a8a");
   textSize(17);
   textStyle(BOLD);
-  text("Leve o robô até a estrela!", W / 2, 112);
+  text("Leve o robô até a estrela!", 200, 112);
 
   desenharTabuleiro();
 
@@ -94,19 +107,19 @@ function desenharJogo() {
   fill("#1e40af");
   textSize(15);
   textStyle(BOLD);
-  text(mensagem, W / 2, 475);
+  text(mensagem, 200, 465);
 
   // Setas
   fill("#1e3a8a");
-  textSize(19);
-  text("1. Escolha as setas", W / 2, 525);
+  textSize(18);
+  text("1. Escolha as setas", 200, 490);
 
   desenharSetas();
 
   // Sequência
   fill("#1e3a8a");
-  textSize(19);
-  text("2. Sua sequência", W / 2, 675);
+  textSize(18);
+  text("2. Sua sequência", 200, 660);
 
   desenharSequencia();
 
@@ -119,44 +132,48 @@ function desenharJogo() {
 // ==========================================
 
 function desenharTabuleiro() {
-  cell = 60;
-
-  boardX = (W - COLUNAS * cell) / 2;
-  boardY = 145;
-
   for (let y = 0; y < LINHAS; y++) {
     for (let x = 0; x < COLUNAS; x++) {
+
       let px = boardX + x * cell;
       let py = boardY + y * cell;
 
       fill("#ffffff");
       stroke("#bfdbfe");
       strokeWeight(2);
+
       rect(px, py, cell, cell, 8);
 
       // Obstáculos
       if (temObstaculo(x, y)) {
         noStroke();
         fill("#64748b");
-        rect(px + 5, py + 5, cell - 10, cell - 10, 8);
 
-        fill("#ffffff");
+        rect(
+          px + 5,
+          py + 5,
+          cell - 10,
+          cell - 10,
+          8
+        );
+
+        fill("white");
         textSize(23);
-        text("■", px + cell / 2, py + cell / 2);
+        text("■", px + 30, py + 30);
       }
 
       // Estrela
       if (x === estrela.x && y === estrela.y) {
         noStroke();
         textSize(33);
-        text("⭐", px + cell / 2, py + cell / 2);
+        text("⭐", px + 30, py + 30);
       }
 
       // Robô
       if (x === robo.x && y === robo.y) {
         noStroke();
         textSize(34);
-        text("🤖", px + cell / 2, py + cell / 2);
+        text("🤖", px + 30, py + 30);
       }
     }
   }
@@ -170,28 +187,28 @@ function desenharSetas() {
   let tam = 58;
 
   desenharBotaoSeta(
-    W / 2 - tam / 2,
+    200 - tam / 2,
     cy - 58,
     tam,
     "↑"
   );
 
   desenharBotaoSeta(
-    W / 2 - tam - 8,
+    200 - tam - 8,
     cy + 8,
     tam,
     "←"
   );
 
   desenharBotaoSeta(
-    W / 2 - tam / 2,
+    200 - tam / 2,
     cy + 8,
     tam,
     "↓"
   );
 
   desenharBotaoSeta(
-    W / 2 + 8,
+    200 + 8,
     cy + 8,
     tam,
     "→"
@@ -205,23 +222,30 @@ function desenharBotaoSeta(x, y, tam, simbolo) {
     perdeu ||
     comandos.length >= MAX_COMANDOS;
 
-  fill(bloqueado ? "#94a3b8" : "#3b82f6");
   noStroke();
+
+  fill(bloqueado ? "#94a3b8" : "#3b82f6");
+
   rect(x, y, tam, tam, 12);
 
   fill("white");
   textAlign(CENTER, CENTER);
   textSize(32);
-  text(simbolo, x + tam / 2, y + tam / 2);
+
+  text(
+    simbolo,
+    x + tam / 2,
+    y + tam / 2
+  );
 }
 
 // ==========================================
-// SEQUÊNCIA
+// SEQUÊNCIA DE COMANDOS
 // ==========================================
 
 function desenharSequencia() {
-  let largura = 39;
-  let espacamento = 7;
+  let largura = 25;
+  let espacamento = 5;
 
   let total =
     MAX_COMANDOS * largura +
@@ -230,22 +254,34 @@ function desenharSequencia() {
   let inicioX = (W - total) / 2;
 
   for (let i = 0; i < MAX_COMANDOS; i++) {
+
     let x = inicioX + i * (largura + espacamento);
-    let y = seqY + 27;
+    let y = seqY;
 
     fill("#ffffff");
     stroke("#93c5fd");
     strokeWeight(2);
-    rect(x, y, largura, 43, 8);
+
+    rect(x, y, largura, 43, 6);
 
     if (i < comandos.length) {
+
+      // Destaca o comando que será executado
+      if (executando && i === indiceComando) {
+        fill("#facc15");
+        noStroke();
+        rect(x, y, largura, 43, 6);
+      }
+
       fill("#1d4ed8");
       noStroke();
-      textSize(25);
+
+      textSize(20);
+
       text(
         simboloComando(comandos[i]),
         x + largura / 2,
-        y + 22
+        y + 21
       );
     }
   }
@@ -265,13 +301,28 @@ function simboloComando(comando) {
 // ==========================================
 
 function desenharBotoes() {
+
+  if (venceu) {
+
+    desenharBotao(
+      85,
+      btnY,
+      230,
+      48,
+      "PRÓXIMA FASE →",
+      "#2563eb"
+    );
+
+    return;
+  }
+
   desenharBotao(
     35,
     btnY,
     150,
     48,
     "▶ JOGAR",
-    "#16a34a"
+    executando ? "#94a3b8" : "#16a34a"
   );
 
   desenharBotao(
@@ -282,29 +333,25 @@ function desenharBotoes() {
     "↺ LIMPAR",
     "#64748b"
   );
-
-  if (venceu) {
-    desenharBotao(
-      85,
-      btnY + 65,
-      230,
-      48,
-      "PRÓXIMA FASE →",
-      "#2563eb"
-    );
-  }
 }
 
 function desenharBotao(x, y, w, h, textoBotao, cor) {
+
   noStroke();
   fill(cor);
+
   rect(x, y, w, h, 12);
 
   fill("white");
   textAlign(CENTER, CENTER);
   textSize(17);
   textStyle(BOLD);
-  text(textoBotao, x + w / 2, y + h / 2);
+
+  text(
+    textoBotao,
+    x + w / 2,
+    y + h / 2
+  );
 }
 
 // ==========================================
@@ -312,6 +359,8 @@ function desenharBotao(x, y, w, h, textoBotao, cor) {
 // ==========================================
 
 function mousePressed() {
+
+  // Coordenadas internas do canvas
   let mx = mouseX;
   let my = mouseY;
 
@@ -319,38 +368,44 @@ function mousePressed() {
     mx < 0 || mx > W ||
     my < 0 || my > H
   ) {
-    return;
+    return false;
   }
 
-  // Setas
-  if (!executando && !venceu && !perdeu) {
-    verificarSetas(mx, my);
+  // Próxima fase
+  if (venceu) {
+
+    if (
+      clicou(mx, my, 85, btnY, 230, 48)
+    ) {
+      nivel++;
+      gerarFase();
+    }
+
+    return false;
   }
 
   // Jogar
   if (clicou(mx, my, 35, btnY, 150, 48)) {
     iniciarExecucao();
-    return;
+    return false;
   }
 
   // Limpar
   if (clicou(mx, my, 215, btnY, 150, 48)) {
     limparFase();
-    return;
+    return false;
   }
 
-  // Próxima fase
-  if (
-    venceu &&
-    clicou(mx, my, 85, btnY + 65, 230, 48)
-  ) {
-    nivel++;
-    gerarFase();
-    return;
+  // Setas
+  if (!executando && !perdeu) {
+    verificarSetas(mx, my);
   }
+
+  return false;
 }
 
 function clicou(mx, my, x, y, w, h) {
+
   return (
     mx >= x &&
     mx <= x + w &&
@@ -360,18 +415,21 @@ function clicou(mx, my, x, y, w, h) {
 }
 
 // ==========================================
-// IDENTIFICAR SETAS
+// IDENTIFICAR CLIQUES NAS SETAS
 // ==========================================
 
 function verificarSetas(mx, my) {
+
   let tam = 58;
 
   if (
     clicou(
-      mx, my,
-      W / 2 - tam / 2,
+      mx,
+      my,
+      200 - tam / 2,
       cy - 58,
-      tam, tam
+      tam,
+      tam
     )
   ) {
     adicionarComando("cima");
@@ -379,10 +437,12 @@ function verificarSetas(mx, my) {
 
   else if (
     clicou(
-      mx, my,
-      W / 2 - tam - 8,
+      mx,
+      my,
+      200 - tam - 8,
       cy + 8,
-      tam, tam
+      tam,
+      tam
     )
   ) {
     adicionarComando("esquerda");
@@ -390,10 +450,12 @@ function verificarSetas(mx, my) {
 
   else if (
     clicou(
-      mx, my,
-      W / 2 - tam / 2,
+      mx,
+      my,
+      200 - tam / 2,
       cy + 8,
-      tam, tam
+      tam,
+      tam
     )
   ) {
     adicionarComando("baixo");
@@ -401,10 +463,12 @@ function verificarSetas(mx, my) {
 
   else if (
     clicou(
-      mx, my,
-      W / 2 + 8,
+      mx,
+      my,
+      200 + 8,
       cy + 8,
-      tam, tam
+      tam,
+      tam
     )
   ) {
     adicionarComando("direita");
@@ -412,22 +476,28 @@ function verificarSetas(mx, my) {
 }
 
 function adicionarComando(direcao) {
+
   if (comandos.length >= MAX_COMANDOS) return;
 
   comandos.push(direcao);
+
 }
 
 // ==========================================
-// EXECUÇÃO
+// EXECUÇÃO DOS COMANDOS
 // ==========================================
 
 function iniciarExecucao() {
+
   if (executando || venceu || perdeu) return;
 
   if (comandos.length === 0) {
     mensagem = "Escolha algumas setas primeiro!";
     return;
   }
+
+  // Reinicia a posição antes de executar
+  robo = { x: 0, y: 4 };
 
   executando = true;
   indiceComando = 0;
@@ -438,42 +508,46 @@ function iniciarExecucao() {
 }
 
 function controlarExecucao() {
+
   if (!executando) return;
 
   if (millis() < proximoMovimento) return;
 
+  // Acabaram os comandos
   if (indiceComando >= comandos.length) {
-    finalizarExecucao();
+
+    executando = false;
+
+    if (!venceu && !perdeu) {
+      mensagem = "Fim dos comandos! Tente outro caminho.";
+    }
+
     return;
   }
 
+  // Executa somente um comando
   let direcao = comandos[indiceComando];
 
   moverRobo(direcao);
 
   indiceComando++;
 
+  // Para imediatamente se vencer ou perder
   if (venceu || perdeu) {
     executando = false;
     return;
   }
 
+  // Agenda o próximo movimento
   proximoMovimento = millis() + INTERVALO;
 }
 
-function finalizarExecucao() {
-  executando = false;
-
-  if (!venceu && !perdeu) {
-    mensagem = "Fim dos comandos! Tente outro caminho.";
-  }
-}
-
 // ==========================================
-// MOVIMENTAÇÃO
+// MOVIMENTAÇÃO DO ROBÔ
 // ==========================================
 
 function moverRobo(direcao) {
+
   let novoX = robo.x;
   let novoY = robo.y;
 
@@ -482,51 +556,62 @@ function moverRobo(direcao) {
   if (direcao === "esquerda") novoX--;
   if (direcao === "direita") novoX++;
 
-  // Limites do tabuleiro
+  // Verifica limites
   if (
     novoX < 0 ||
     novoX >= COLUNAS ||
     novoY < 0 ||
     novoY >= LINHAS
   ) {
+
     perdeu = true;
     executando = false;
+
     mensagem = "Ops! O robô saiu do caminho.";
+
     return;
   }
 
-  // Obstáculos
+  // Verifica obstáculos
   if (temObstaculo(novoX, novoY)) {
+
     perdeu = true;
     executando = false;
+
     mensagem = "Ops! O robô encontrou um obstáculo.";
+
     return;
   }
 
+  // Movimento válido
   robo.x = novoX;
   robo.y = novoY;
 
-  // Chegada
+  // Verifica chegada
   if (
     robo.x === estrela.x &&
     robo.y === estrela.y
   ) {
+
     venceu = true;
     executando = false;
+
     mensagem = "Você conseguiu! Parabéns! ⭐";
   }
 }
 
 // ==========================================
-// LIMPAR
+// LIMPAR FASE
 // ==========================================
 
 function limparFase() {
+
   executando = false;
   venceu = false;
   perdeu = false;
 
   indiceComando = 0;
+
   comandos = [];
 
   robo = { x: 0, y: 4 };
@@ -535,14 +620,21 @@ function limparFase() {
 }
 
 // ==========================================
-// GERAÇÃO DE FASES
+// QUANTIDADE DE OBSTÁCULOS
 // ==========================================
 
 function n(lvl) {
+
   return floor(lvl / 4) + 1;
+
 }
 
+// ==========================================
+// GERAR FASE
+// ==========================================
+
 function gerarFase() {
+
   executando = false;
   venceu = false;
   perdeu = false;
@@ -555,21 +647,26 @@ function gerarFase() {
 
   mensagem = "Monte o caminho até a estrela!";
 
-  let quantidade = min(n(nivel), 28);
+  // Limite de obstáculos para manter
+  // a possibilidade de uma rota curta.
+  let quantidade = min(n(nivel), 18);
 
   obstaculos = [];
 
   let tentativas = 0;
 
-  while (tentativas < 1000) {
+  while (tentativas < 2000) {
+
     tentativas++;
 
     obstaculos = [];
 
     while (obstaculos.length < quantidade) {
+
       let x = floor(random(COLUNAS));
       let y = floor(random(LINHAS));
 
+      // Preserva início e destino
       if (
         (x === robo.x && y === robo.y) ||
         (x === estrela.x && y === estrela.y)
@@ -582,31 +679,46 @@ function gerarFase() {
       }
     }
 
-    if (existeCaminho()) {
+    // Exige caminho que caiba na sequência
+    let distancia = distanciaMinima();
+
+    if (
+      distancia !== -1 &&
+      distancia <= MAX_COMANDOS
+    ) {
       return;
     }
   }
 
-  // Plano de segurança
+  // Segurança: fase sem obstáculos
   obstaculos = [];
 }
 
 // ==========================================
-// OBSTÁCULOS
+// VERIFICAR OBSTÁCULOS
 // ==========================================
 
 function temObstaculo(x, y) {
+
   return obstaculos.some(
     o => o.x === x && o.y === y
   );
+
 }
 
 // ==========================================
-// BUSCA DE CAMINHO (BFS)
+// BFS: DISTÂNCIA MÍNIMA
 // ==========================================
 
-function existeCaminho() {
-  let fila = [{ x: robo.x, y: robo.y }];
+function distanciaMinima() {
+
+  let fila = [
+    {
+      x: robo.x,
+      y: robo.y,
+      passos: 0
+    }
+  ];
 
   let visitados = new Set();
 
@@ -620,16 +732,18 @@ function existeCaminho() {
   ];
 
   while (fila.length > 0) {
+
     let atual = fila.shift();
 
     if (
       atual.x === estrela.x &&
       atual.y === estrela.y
     ) {
-      return true;
+      return atual.passos;
     }
 
     for (let d of direcoes) {
+
       let nx = atual.x + d.x;
       let ny = atual.y + d.y;
 
@@ -650,13 +764,13 @@ function existeCaminho() {
 
       fila.push({
         x: nx,
-        y: ny
+        y: ny,
+        passos: atual.passos + 1
       });
     }
   }
 
-  return false;
+  return -1;
 }
-
 
 $$$
