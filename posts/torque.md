@@ -1,162 +1,82 @@
 $$$ p5js
 
 
-let nivel = 0;
-let comandos = [];
-let robo;
-let executando = false;
-let indice = 0;
-let tempoPasso = 0;
-let mensagem = "MONTE O CAMINHO!";
-let resultado = "";
+// ==========================================
+// LABORATÓRIO DO PASCAL
+// JOGO: ROBÔ E A ESTRELA
+// ==========================================
 
 const W = 400;
 const H = 850;
 
 const COLUNAS = 6;
 const LINHAS = 5;
+
 const MAX_COMANDOS = 8;
+const INTERVALO = 450;
 
-let fases = {
-  inicio: [0, 4],
-  fim: [5, 0],
-  obstaculos: []
-};
+let escala;
+let offsetX;
+let offsetY;
 
-let escala, offsetX, offsetY;
-let cell, boardX, boardY;
-let cy, seqY, btnY;
+let nivel = 0;
 
-const direcoes = {
-  cima: {x:0, y:-1, seta:"↑"},
-  baixo: {x:0, y:1, seta:"↓"},
-  esquerda: {x:-1, y:0, seta:"←"},
-  direita: {x:1, y:0, seta:"→"}
-};
+let tabuleiro = [];
+let obstaculos = [];
+
+let robo = { x: 0, y: 4 };
+let estrela = { x: 5, y: 0 };
+
+let comandos = [];
+
+let executando = false;
+let venceu = false;
+let perdeu = false;
+
+let indiceComando = 0;
+let proximoMovimento = 0;
+
+let mensagem = "Monte o caminho até a estrela!";
+
+let cell;
+let boardX;
+let boardY;
+
+let cy = 590;
+let seqY = 705;
+let btnY = 815;
+
+// ==========================================
+// CONFIGURAÇÃO
+// ==========================================
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
+
   textFont("Arial");
+
+  calcularEscala();
   gerarFase();
 }
 
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
+  calcularEscala();
 }
 
-function n(lvl) {
-  return floor(lvl / 4) + 1;
-}
-
-// ================================================
-// GERAÇÃO DAS FASES
-// ================================================
-
-function gerarFase() {
-  let inicio = [0, 4];
-  let fim = [5, 0];
-
-  let quantidade = min(n(nivel), 28);
-  let tentativa = 0;
-
-  while (tentativa < 1000) {
-    tentativa++;
-
-    let obstaculos = [];
-
-    while (obstaculos.length < quantidade) {
-      let x = floor(random(COLUNAS));
-      let y = floor(random(LINHAS));
-
-      let ocupado =
-        (x === inicio[0] && y === inicio[1]) ||
-        (x === fim[0] && y === fim[1]) ||
-        obstaculos.some(o => o[0] === x && o[1] === y);
-
-      if (!ocupado) {
-        obstaculos.push([x, y]);
-      }
-    }
-
-    if (existeCaminho(inicio, fim, obstaculos)) {
-      fases = {
-        inicio: inicio,
-        fim: fim,
-        obstaculos: obstaculos
-      };
-
-      iniciarNivel();
-      return;
-    }
-  }
-
-  fases = {
-    inicio: inicio,
-    fim: fim,
-    obstaculos: []
-  };
-
-  iniciarNivel();
-}
-
-// ================================================
-// BUSCA BFS
-// ================================================
-
-function existeCaminho(inicio, fim, obstaculos) {
-  let fila = [inicio];
-  let visitados = new Set();
-
-  visitados.add(inicio[0] + "," + inicio[1]);
-
-  while (fila.length > 0) {
-    let atual = fila.shift();
-
-    let x = atual[0];
-    let y = atual[1];
-
-    if (x === fim[0] && y === fim[1]) {
-      return true;
-    }
-
-    for (let d of Object.values(direcoes)) {
-      let nx = x + d.x;
-      let ny = y + d.y;
-
-      if (
-        nx < 0 || nx >= COLUNAS ||
-        ny < 0 || ny >= LINHAS
-      ) continue;
-
-      let bloqueado = obstaculos.some(
-        o => o[0] === nx && o[1] === ny
-      );
-
-      if (bloqueado) continue;
-
-      let chave = nx + "," + ny;
-
-      if (!visitados.has(chave)) {
-        visitados.add(chave);
-        fila.push([nx, ny]);
-      }
-    }
-  }
-
-  return false;
-}
-
-// ================================================
-// DESENHO PRINCIPAL
-// ================================================
-
-function draw() {
-  background(240, 246, 252);
-
+function calcularEscala() {
   escala = min(width / W, height / H);
 
   offsetX = (width - W * escala) / 2;
   offsetY = (height - H * escala) / 2;
+}
+
+// ==========================================
+// DESENHO PRINCIPAL
+// ==========================================
+
+function draw() {
+  background("#eaf3ff");
 
   push();
 
@@ -164,428 +84,525 @@ function draw() {
   scale(escala);
 
   desenharJogo();
-  atualizar();
 
   pop();
+
+  // A execução é controlada separadamente.
+  // Não existe movimento automático no draw().
+  controlarExecucao();
 }
 
+// ==========================================
+// DESENHAR INTERFACE
+// ==========================================
+
 function desenharJogo() {
+  background("#eaf3ff");
 
   // Cabeçalho
   noStroke();
-  fill(35, 67, 110);
-  rect(0, 0, W, 100);
+  fill("#2563eb");
+  rect(0, 0, W, 95);
 
-  fill(255);
+  fill("white");
   textAlign(CENTER, CENTER);
-  textStyle(BOLD);
-  textSize(25);
-  text("ROBÔ E A ESTRELA", W/2, 35);
 
+  textSize(25);
+  textStyle(BOLD);
+  text("ROBÔ E A ESTRELA", W / 2, 32);
+
+  textSize(16);
+  textStyle(NORMAL);
+  text("Fase " + (nivel + 1), W / 2, 68);
+
+  // Instrução
+  fill("#1e3a8a");
   textSize(17);
-  text("FASE " + (nivel + 1), W/2, 72);
+  textStyle(BOLD);
+  text("Leve o robô até a estrela!", W / 2, 112);
 
   // Tabuleiro
-  cell = min(62, (W - 32) / COLUNAS);
-  boardX = (W - cell * COLUNAS) / 2;
-  boardY = 130;
+  desenharTabuleiro();
 
-  fill(220, 230, 242);
-  rect(
-    boardX - 7,
-    boardY - 7,
-    cell * COLUNAS + 14,
-    cell * LINHAS + 14,
-    14
-  );
+  // Mensagem
+  fill("#1e40af");
+  textSize(15);
+  textStyle(BOLD);
+  text(mensagem, W / 2, 475);
+
+  // Área dos comandos
+  fill("#1e3a8a");
+  textSize(19);
+  text("1. Escolha as setas", W / 2, 525);
+
+  desenharSetas();
+
+  // Sequência
+  fill("#1e3a8a");
+  textSize(19);
+  text("2. Sua sequência", W / 2, 675);
+
+  desenharSequencia();
+
+  // Botões
+  desenharBotoes();
+}
+
+// ==========================================
+// TABULEIRO
+// ==========================================
+
+function desenharTabuleiro() {
+  cell = min(62, (W - 32) / COLUNAS);
+
+  boardX = (W - COLUNAS * cell) / 2;
+  boardY = 145;
 
   for (let y = 0; y < LINHAS; y++) {
     for (let x = 0; x < COLUNAS; x++) {
-
       let px = boardX + x * cell;
       let py = boardY + y * cell;
 
-      let bloqueado = fases.obstaculos.some(
-        o => o[0] === x && o[1] === y
-      );
-
-      fill(bloqueado ? color(105,120,140) : color(255));
-
-      stroke(205,215,230);
+      fill("#ffffff");
+      stroke("#bfdbfe");
       strokeWeight(2);
+      rect(px, py, cell, cell, 8);
 
-      rect(px+2,py+2,cell-4,cell-4,9);
-
-      if (bloqueado) {
+      // Obstáculos
+      if (temObstaculo(x, y)) {
         noStroke();
-        fill(255);
-        textSize(22);
-        text("✖",px+cell/2,py+cell/2);
+        fill("#64748b");
+        rect(px + 5, py + 5, cell - 10, cell - 10, 8);
+
+        fill("#ffffff");
+        textSize(23);
+        text("■", px + cell / 2, py + cell / 2);
+      }
+
+      // Estrela
+      if (x === estrela.x && y === estrela.y) {
+        noStroke();
+        textSize(33);
+        text("⭐", px + cell / 2, py + cell / 2);
+      }
+
+      // Robô
+      if (x === robo.x && y === robo.y) {
+        noStroke();
+        textSize(34);
+        text("🤖", px + cell / 2, py + cell / 2);
       }
     }
   }
+}
 
-  // Estrela
-  let gx = boardX + fases.fim[0]*cell + cell/2;
-  let gy = boardY + fases.fim[1]*cell + cell/2;
+// ==========================================
+// SETAS
+// ==========================================
 
-  desenharEstrela(gx,gy,cell*0.34);
+function desenharSetas() {
+  let tam = 58;
 
-  // Robô
-  desenharRobo(
-    boardX + robo.x*cell + cell/2,
-    boardY + robo.y*cell + cell/2,
-    cell*0.65
-  );
+  desenharBotaoSeta(W / 2 - tam / 2, cy - 58, tam, "↑", "cima");
 
-  // Mensagem
-  fill(40,65,100);
+  desenharBotaoSeta(W / 2 - tam - 8, cy + 8, tam, "←", "esquerda");
+
+  desenharBotaoSeta(W / 2 - tam / 2, cy + 8, tam, "↓", "baixo");
+
+  desenharBotaoSeta(W / 2 + 8, cy + 8, tam, "→", "direita");
+}
+
+function desenharBotaoSeta(x, y, tam, simbolo, direcao) {
+  let bloqueado = executando || venceu || perdeu ||
+                  comandos.length >= MAX_COMANDOS;
+
+  fill(bloqueado ? "#94a3b8" : "#3b82f6");
   noStroke();
-  textSize(18);
-  textStyle(BOLD);
-  text(mensagem,W/2,boardY+cell*LINHAS+35);
+  rect(x, y, tam, tam, 12);
 
-  // ==============================================
-  // SETAS - ESPAÇO MAIOR
-  // ==============================================
+  fill("white");
+  textAlign(CENTER, CENTER);
+  textSize(32);
+  text(simbolo, x + tam / 2, y + tam / 2);
+}
 
-  cy = 590;
+// ==========================================
+// SEQUÊNCIA DE COMANDOS
+// ==========================================
 
-  desenharBotaoSeta(W/2,cy-58,"cima");
-  desenharBotaoSeta(W/2-68,cy+8,"esquerda");
-  desenharBotaoSeta(W/2,cy+8,"baixo");
-  desenharBotaoSeta(W/2+68,cy+8,"direita");
+function desenharSequencia() {
+  let largura = 39;
+  let espacamento = 7;
 
-  // ==============================================
-  // SEQUÊNCIA
-  // ==============================================
+  let total = MAX_COMANDOS * largura +
+              (MAX_COMANDOS - 1) * espacamento;
 
-  seqY = 705;
+  let inicioX = (W - total) / 2;
 
-  fill(35,65,100);
-  textSize(18);
-  text("SEQUÊNCIA DE COMANDOS",W/2,seqY);
+  for (let i = 0; i < MAX_COMANDOS; i++) {
+    let x = inicioX + i * (largura + espacamento);
+    let y = seqY + 27;
 
-  for(let i=0;i<MAX_COMANDOS;i++) {
-
-    let x=25+i*44;
-    let y=seqY+27;
-
-    fill(
-      i<comandos.length ?
-      color(210,235,250) :
-      color(255)
-    );
-
-    stroke(205);
+    fill("#ffffff");
+    stroke("#93c5fd");
     strokeWeight(2);
+    rect(x, y, largura, 43, 8);
 
-    rect(x,y,39,40,8);
-
-    if(comandos[i]) {
+    if (i < comandos.length) {
+      fill("#1d4ed8");
       noStroke();
-      fill(35,105,170);
       textSize(25);
-      text(
-        direcoes[comandos[i]].seta,
-        x+19.5,
-        y+20
-      );
+      text(simboloComando(comandos[i]), x + largura / 2, y + 22);
+    }
+  }
+}
+
+function simboloComando(comando) {
+  if (comando === "cima") return "↑";
+  if (comando === "baixo") return "↓";
+  if (comando === "esquerda") return "←";
+  if (comando === "direita") return "→";
+  return "?";
+}
+
+// ==========================================
+// BOTÕES
+// ==========================================
+
+function desenharBotoes() {
+  desenharBotao(35, btnY, 150, 48, "▶ JOGAR", "#16a34a");
+
+  desenharBotao(215, btnY, 150, 48, "↺ LIMPAR", "#64748b");
+
+  if (venceu) {
+    desenharBotao(85, btnY + 65, 230, 48, "PRÓXIMA FASE →", "#2563eb");
+  }
+}
+
+function desenharBotao(x, y, w, h, textoBotao, cor) {
+  noStroke();
+  fill(cor);
+  rect(x, y, w, h, 12);
+
+  fill("white");
+  textAlign(CENTER, CENTER);
+  textSize(17);
+  textStyle(BOLD);
+  text(textoBotao, x + w / 2, y + h / 2);
+}
+
+// ==========================================
+// CLIQUES
+// ==========================================
+
+function mousePressed() {
+  let mx = (mouseX - offsetX) / escala;
+  let my = (mouseY - offsetY) / escala;
+
+  // Bloqueia cliques fora da área do jogo
+  if (mx < 0 || mx > W || my < 0 || my > H) {
+    return;
+  }
+
+  // Não permite alterar comandos durante a execução
+  if (!executando && !venceu && !perdeu) {
+    verificarSetas(mx, my);
+  }
+
+  // Jogar
+  if (clicou(mx, my, 35, btnY, 150, 48)) {
+    iniciarExecucao();
+    return;
+  }
+
+  // Limpar
+  if (clicou(mx, my, 215, btnY, 150, 48)) {
+    limparFase();
+    return;
+  }
+
+  // Próxima fase
+  if (venceu && clicou(mx, my, 85, btnY + 65, 230, 48)) {
+    nivel++;
+    gerarFase();
+    return;
+  }
+}
+
+function clicou(mx, my, x, y, w, h) {
+  return mx >= x && mx <= x + w &&
+         my >= y && my <= y + h;
+}
+
+// ==========================================
+// IDENTIFICAR CLIQUES NAS SETAS
+// ==========================================
+
+function verificarSetas(mx, my) {
+  let tam = 58;
+
+  if (clicou(mx, my, W / 2 - tam / 2, cy - 58, tam, tam)) {
+    adicionarComando("cima");
+  }
+
+  else if (clicou(mx, my, W / 2 - tam - 8, cy + 8, tam, tam)) {
+    adicionarComando("esquerda");
+  }
+
+  else if (clicou(mx, my, W / 2 - tam / 2, cy + 8, tam, tam)) {
+    adicionarComando("baixo");
+  }
+
+  else if (clicou(mx, my, W / 2 + 8, cy + 8, tam, tam)) {
+    adicionarComando("direita");
+  }
+}
+
+function adicionarComando(direcao) {
+  if (comandos.length >= MAX_COMANDOS) return;
+
+  comandos.push(direcao);
+}
+
+// ==========================================
+// EXECUÇÃO DOS COMANDOS
+// ==========================================
+
+function iniciarExecucao() {
+  // Evita iniciar duas execuções simultâneas
+  if (executando || venceu || perdeu) return;
+
+  if (comandos.length === 0) {
+    mensagem = "Escolha algumas setas primeiro!";
+    return;
+  }
+
+  executando = true;
+  indiceComando = 0;
+
+  // Executa o primeiro comando após o intervalo
+  proximoMovimento = millis() + INTERVALO;
+
+  mensagem = "O robô está andando!";
+}
+
+function controlarExecucao() {
+  if (!executando) return;
+
+  // Aguarda o momento do próximo movimento
+  if (millis() < proximoMovimento) return;
+
+  // Verifica se ainda existem comandos
+  if (indiceComando >= comandos.length) {
+    finalizarExecucao();
+    return;
+  }
+
+  // Executa exatamente um comando
+  let direcao = comandos[indiceComando];
+
+  moverRobo(direcao);
+
+  indiceComando++;
+
+  // Verifica vitória ou derrota
+  if (robo.x === estrela.x && robo.y === estrela.y) {
+    executando = false;
+    venceu = true;
+    mensagem = "Você conseguiu! Parabéns! ⭐";
+    return;
+  }
+
+  if (perdeu) {
+    executando = false;
+    return;
+  }
+
+  // Agenda o próximo comando
+  proximoMovimento = millis() + INTERVALO;
+
+  // Se terminou a sequência, finaliza após o movimento
+  if (indiceComando >= comandos.length) {
+    // O próximo ciclo encerrará a execução.
+    return;
+  }
+}
+
+function finalizarExecucao() {
+  executando = false;
+
+  if (!venceu && !perdeu) {
+    mensagem = "Fim dos comandos! Tente outro caminho.";
+  }
+}
+
+// ==========================================
+// MOVIMENTAÇÃO
+// ==========================================
+
+function moverRobo(direcao) {
+  let novoX = robo.x;
+  let novoY = robo.y;
+
+  if (direcao === "cima") novoY--;
+  if (direcao === "baixo") novoY++;
+  if (direcao === "esquerda") novoX--;
+  if (direcao === "direita") novoX++;
+
+  // Impede sair do tabuleiro
+  if (
+    novoX < 0 ||
+    novoX >= COLUNAS ||
+    novoY < 0 ||
+    novoY >= LINHAS
+  ) {
+    perdeu = true;
+    mensagem = "Ops! O robô saiu do caminho.";
+    return;
+  }
+
+  // Impede atravessar obstáculos
+  if (temObstaculo(novoX, novoY)) {
+    perdeu = true;
+    mensagem = "Ops! O robô encontrou um obstáculo.";
+    return;
+  }
+
+  robo.x = novoX;
+  robo.y = novoY;
+}
+
+// ==========================================
+// LIMPAR E REINICIAR
+// ==========================================
+
+function limparFase() {
+  executando = false;
+  venceu = false;
+  perdeu = false;
+
+  indiceComando = 0;
+  comandos = [];
+
+  robo = { x: 0, y: 4 };
+
+  mensagem = "Monte o caminho até a estrela!";
+}
+
+// ==========================================
+// GERAÇÃO DE FASES
+// ==========================================
+
+function n(lvl) {
+  return floor(lvl / 4) + 1;
+}
+
+function gerarFase() {
+  executando = false;
+  venceu = false;
+  perdeu = false;
+
+  comandos = [];
+  indiceComando = 0;
+
+  robo = { x: 0, y: 4 };
+  estrela = { x: 5, y: 0 };
+
+  mensagem = "Monte o caminho até a estrela!";
+
+  let quantidade = min(n(nivel), 28);
+
+  obstaculos = [];
+
+  // Tenta gerar um tabuleiro com caminho possível
+  let tentativas = 0;
+
+  while (tentativas < 1000) {
+    tentativas++;
+
+    obstaculos = [];
+
+    while (obstaculos.length < quantidade) {
+      let x = floor(random(COLUNAS));
+      let y = floor(random(LINHAS));
+
+      // Não coloca obstáculos no início ou na estrela
+      if ((x === robo.x && y === robo.y) ||
+          (x === estrela.x && y === estrela.y)) {
+        continue;
+      }
+
+      if (!temObstaculo(x, y)) {
+        obstaculos.push({ x, y });
+      }
+    }
+
+    if (existeCaminho()) {
+      return;
     }
   }
 
-  // ==============================================
-  // BOTÕES
-  // ==============================================
-
-  btnY = 815;
-
-  desenharBotao(
-    W/2-85,btnY,155,52,
-    "▶ JOGAR",
-    color(70,180,110)
-  );
-
-  desenharBotao(
-    W/2+85,btnY,155,52,
-    "↻ LIMPAR",
-    color(240,165,65)
-  );
-
-  if(resultado==="proximo") {
-    desenharBotao(
-      W/2,btnY+65,210,48,
-      "PRÓXIMA FASE →",
-      color(65,145,220)
-    );
-  }
-
-  if(resultado==="errou") {
-    fill(200,65,65);
-    textSize(17);
-    text("TENTE NOVAMENTE!",W/2,btnY+65);
-  }
+  // Segurança: se não encontrar uma fase possível,
+  // cria um tabuleiro sem obstáculos.
+  obstaculos = [];
 }
 
-// ================================================
-// ELEMENTOS VISUAIS
-// ================================================
+// ==========================================
+// VERIFICAR OBSTÁCULOS
+// ==========================================
 
-function desenharBotaoSeta(x,y,d) {
-
-  noStroke();
-  fill(65,150,225);
-  circle(x,y,58);
-
-  fill(255);
-  textAlign(CENTER,CENTER);
-  textStyle(BOLD);
-  textSize(34);
-
-  text(direcoes[d].seta,x,y-1);
+function temObstaculo(x, y) {
+  return obstaculos.some(o => o.x === x && o.y === y);
 }
 
-function desenharBotao(x,y,w,h,txt,cor) {
+// ==========================================
+// BUSCA DE CAMINHO (BFS)
+// ==========================================
 
-  noStroke();
-  fill(cor);
+function existeCaminho() {
+  let fila = [{ x: robo.x, y: robo.y }];
+  let visitados = new Set();
 
-  rectMode(CENTER);
-  rect(x,y,w,h,12);
-  rectMode(CORNER);
+  visitados.add(robo.x + "," + robo.y);
 
-  fill(255);
-  textAlign(CENTER,CENTER);
-  textStyle(BOLD);
-  textSize(17);
+  let direcoes = [
+    { x: 0, y: -1 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 },
+    { x: 1, y: 0 }
+  ];
 
-  text(txt,x,y);
+  while (fila.length > 0) {
+    let atual = fila.shift();
+
+    if (atual.x === estrela.x && atual.y === estrela.y) {
+      return true;
+    }
+
+    for (let d of direcoes) {
+      let nx = atual.x + d.x;
+      let ny = atual.y + d.y;
+
+      if (
+        nx < 0 || nx >= COLUNAS ||
+        ny < 0 || ny >= LINHAS
+      ) {
+        continue;
+      }
+
+      if (temObstaculo(nx, ny)) continue;
+
+      let chave = nx + "," + ny;
+
+      if (visitados.has(chave)) continue;
+
+      visitados.add(chave);
+      fila.push({ x: nx, y: ny });
+    }
+  }
+
+  return false;
 }
 
-function desenharRobo(x,y,s) {
-
-  push();
-  translate(x,y);
-
-  stroke(60,90,120);
-  strokeWeight(3);
-  line(0,-s*0.42,0,-s*0.58);
-
-  noStroke();
-  fill(255,205,60);
-  circle(0,-s*0.62,s*0.16);
-
-  fill(70,150,225);
-  stroke(40,100,160);
-  strokeWeight(2);
-
-  rectMode(CENTER);
-  rect(0,0,s*0.72,s*0.70,s*0.15);
-
-  noStroke();
-  fill(255);
-
-  circle(-s*0.15,-s*0.10,s*0.18);
-  circle(s*0.15,-s*0.10,s*0.18);
-
-  fill(40,60,90);
-
-  circle(-s*0.15,-s*0.10,s*0.08);
-  circle(s*0.15,-s*0.10,s*0.08);
-
-  stroke(255);
-  strokeWeight(2);
-
-  line(-s*0.12,s*0.16,s*0.12,s*0.16);
-
-  pop();
-}
-
-function desenharEstrela(x,y,r) {
-
-  push();
-  translate(x,y);
-
-  fill(255,210,55);
-  noStroke();
-
-  beginShape();
-
-  for(let i=0;i<10;i++) {
-
-    let a=-HALF_PI+i*PI/5;
-    let rr=i%2===0?r:r*0.45;
-
-    vertex(cos(a)*rr,sin(a)*rr);
-  }
-
-  endShape(CLOSE);
-  pop();
-}
-
-// ================================================
-// INTERAÇÃO
-// ================================================
-
-function mousePressed() {
-
-  let mx=(mouseX-offsetX)/escala;
-  let my=(mouseY-offsetY)/escala;
-
-  if(executando) return;
-
-  if(dist(mx,my,W/2,cy-58)<31)
-    adicionar("cima");
-
-  if(dist(mx,my,W/2-68,cy+8)<31)
-    adicionar("esquerda");
-
-  if(dist(mx,my,W/2,cy+8)<31)
-    adicionar("baixo");
-
-  if(dist(mx,my,W/2+68,cy+8)<31)
-    adicionar("direita");
-
-  if(
-    mx>W/2-165 && mx<W/2-5 &&
-    my>btnY-26 && my<btnY+26
-  ) {
-    jogar();
-  }
-
-  if(
-    mx>W/2+5 && mx<W/2+165 &&
-    my>btnY-26 && my<btnY+26
-  ) {
-    iniciarNivel();
-  }
-
-  if(
-    resultado==="proximo" &&
-    mx>W/2-105 && mx<W/2+105 &&
-    my>btnY+41 && my<btnY+89
-  ) {
-    nivel++;
-    gerarFase();
-  }
-}
-
-function adicionar(d) {
-
-  if(
-    comandos.length<MAX_COMANDOS &&
-    resultado===""
-  ) {
-    comandos.push(d);
-    mensagem="MUITO BEM! CONTINUE!";
-  }
-}
-
-// ================================================
-// EXECUÇÃO
-// ================================================
-
-function jogar() {
-
-  if(comandos.length===0) {
-    mensagem="ESCOLHA UMA SETA!";
-    return;
-  }
-
-  robo={
-    x:fases.inicio[0],
-    y:fases.inicio[1]
-  };
-
-  executando=true;
-  indice=0;
-  tempoPasso=millis();
-
-  resultado="";
-  mensagem="VAMOS LÁ!";
-}
-
-function atualizar() {
-
-  if(
-    !executando ||
-    millis()-tempoPasso<400
-  ) return;
-
-  tempoPasso=millis();
-
-  if(indice>=comandos.length) {
-
-    executando=false;
-    resultado="errou";
-    mensagem="FALTARAM COMANDOS!";
-
-    return;
-  }
-
-  let d=direcoes[comandos[indice]];
-
-  let nx=robo.x+d.x;
-  let ny=robo.y+d.y;
-
-  let bloqueado=fases.obstaculos.some(
-    o=>o[0]===nx&&o[1]===ny
-  );
-
-  if(
-    nx<0 || nx>=COLUNAS ||
-    ny<0 || ny>=LINHAS ||
-    bloqueado
-  ) {
-
-    executando=false;
-    resultado="errou";
-    mensagem="CAMINHO BLOQUEADO!";
-
-    return;
-  }
-
-  robo.x=nx;
-  robo.y=ny;
-
-  indice++;
-
-  if(
-    robo.x===fases.fim[0] &&
-    robo.y===fases.fim[1]
-  ) {
-
-    executando=false;
-    resultado="proximo";
-    mensagem="VOCÊ CONSEGUIU!";
-
-    return;
-  }
-
-  if(indice>=comandos.length) {
-
-    executando=false;
-    resultado="errou";
-    mensagem="TENTE OUTRO CAMINHO!";
-  }
-}
-
-// ================================================
-// REINICIALIZAÇÃO
-// ================================================
-
-function iniciarNivel() {
-
-  robo={
-    x:fases.inicio[0],
-    y:fases.inicio[1]
-  };
-
-  comandos=[];
-  executando=false;
-  indice=0;
-  resultado="";
-  mensagem="MONTE O CAMINHO!";
-}
 
 $$$
