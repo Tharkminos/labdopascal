@@ -1,6 +1,6 @@
 $$$ p5js
 
-$$$
+
 let nivel = 0;
 let comandos = [];
 let robo;
@@ -587,3 +587,4 @@ function iniciarNivel() {
   resultado="";
   mensagem="MONTE O CAMINHO!";
 }
+$$$
