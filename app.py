@@ -142,6 +142,24 @@ def atualizar_banco():
             TEXT
             """
         )
+    
+    # Histórico individual de tentativas
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS historico_tentativas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            usuario_id INTEGER NOT NULL,
+            aula TEXT NOT NULL,
+            nota REAL NOT NULL,
+            data TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+        )
+    """)
+
+    # Índice para agilizar consultas por jogador e aula
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_historico_usuario_aula
+        ON historico_tentativas(usuario_id, aula)
+    """)
 
     conn.commit()
 
@@ -1541,6 +1559,16 @@ def concluir_aula():
             xp = 5
     
         cursor = conn.cursor()
+          # Salva a tentativa no histórico permanente
+        cursor.execute("""
+            INSERT INTO historico_tentativas
+                (usuario_id, aula, nota)
+            VALUES (?, ?, ?)
+        """, (
+            session["id"],
+            aula,
+            nota
+        ))
         cursor.execute(
         """
         DELETE FROM progresso_aulas
