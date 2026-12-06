@@ -920,7 +920,7 @@ def perfil(usuario_id=None):
     for aula, pior, melhor, tentativas, data in cursor.fetchall():
 
         historico.append({
-            "aula": aula.replace("_", " ").replace("-", " ").title(),
+            "aula": aula,
             "pior_nota": round(pior, 1),
             "melhor_nota": round(melhor, 1),
             "tentativas": tentativas,
@@ -1472,6 +1472,13 @@ def concluir_aula():
         dados = request.get_json()
     
         aula = dados["aula"]
+        # Obtém o título real da aula pelo arquivo Markdown
+        arquivo_aula = f"posts/fisica/{aula}.md"
+        
+        if os.path.exists(arquivo_aula):
+            titulo_aula = obter_titulo(arquivo_aula)
+        else:
+            titulo_aula = aula
     
         nota = dados["nota"]
     
@@ -1566,7 +1573,7 @@ def concluir_aula():
             VALUES (?, ?, ?)
         """, (
             session["id"],
-            aula,
+            titulo_aula,
             nota
         ))
         cursor.execute(
