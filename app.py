@@ -932,7 +932,7 @@ def perfil(usuario_id=None):
     link_perfil = (
         request.url_root.rstrip("/")
         + f"/perfil/{usuario_id}?"
-        + quote(email or "", safe="@.")
+        + quote(usuario, safe="")
     )
 
     return render_template(
