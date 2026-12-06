@@ -1,32 +1,165 @@
+
 {% extends "base.html" %}
 
-{% block title %}
-
-Perfil
-
-{% endblock %}
+{% block title %}Perfil de {{ nome }}{% endblock %}
 
 {% block content %}
 
-<h1>
+<div class="perfil-container">
 
-    {{ nome }}
+    <!-- IDENTIFICAÇÃO DO JOGADOR -->
+    <section class="perfil-header">
 
-</h1>
+        <div class="perfil-foto">
+            <!-- Espaço reservado para futura foto de perfil -->
+        </div>
 
-<div class="card-perfil">
+        <div class="perfil-identidade">
+            <span>PERFIL DO JOGADOR</span>
 
-<p>⭐ Nível {{ nivel }}</p>
+            <h1>{{ nome }}</h1>
 
-<p>{{emoji}} Streak: {{ streak }} dias</p>
+            <p>{{ emoji }} {{ streak }} dias de sequência</p>
 
-<p>⚡ XP Total {{ xp_total }}</p>
+            {% if bio %}
+                <p>{{ bio }}</p>
+            {% endif %}
+        </div>
 
-<p>📚 Aulas concluídas {{ aulas }}</p>
+    </section>
 
-<p>🏆 Conquistas {{ conquistas }}</p>
 
-<a  href="/ranking" class="botao"> 🏆 Ranking </a>
+    <!-- ESTATÍSTICAS -->
+    <section class="perfil-estatisticas">
+
+        <div class="perfil-card">
+            <span>⚡</span>
+            <strong>{{ xp_total }}</strong>
+            <small>XP acumulado</small>
+        </div>
+
+        <div class="perfil-card">
+            <span>🎯</span>
+            <strong>{{ nivel }}</strong>
+            <small>Nível</small>
+        </div>
+
+        <div class="perfil-card">
+            <span>📚</span>
+            <strong>{{ aulas }}</strong>
+            <small>Aulas concluídas</small>
+        </div>
+
+        <div class="perfil-card">
+            <span>🏆</span>
+            <strong>{{ conquistas }}</strong>
+            <small>Conquistas</small>
+        </div>
+
+    </section>
+
+
+    <!-- HISTÓRICO DE ATIVIDADES -->
+    <section class="perfil-historico">
+
+        <div class="perfil-historico-header">
+
+            <div>
+                <span>DESEMPENHO</span>
+                <h2>Histórico de tentativas</h2>
+                <p>Desempenho do jogador em cada aula.</p>
+            </div>
+
+            <div class="perfil-total-tentativas">
+                <strong>{{ total_tentativas }}</strong>
+                <small>Tentativas realizadas</small>
+            </div>
+
+        </div>
+
+
+        {% if historico %}
+
+        <div class="perfil-tabela-wrapper">
+
+            <table class="perfil-tabela">
+
+                <thead>
+                    <tr>
+                        <th>Aula</th>
+                        <th>Pior nota</th>
+                        <th>Melhor nota</th>
+                        <th>Tentativas</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in historico %}
+
+                    <tr>
+                        <td>
+                            <strong>{{ item.aula }}</strong>
+                        </td>
+
+                        <td>
+                            <span class="perfil-nota-pior">
+                                {{ item.pior_nota }}%
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="perfil-nota-melhor">
+                                {{ item.melhor_nota }}%
+                            </span>
+                        </td>
+
+                        <td>{{ item.tentativas }}</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="perfil-sem-historico">
+
+            <span>📖</span>
+
+            <h3>Nenhuma tentativa registrada</h3>
+
+            <p>
+                Este jogador ainda não possui tentativas
+                registradas no histórico.
+            </p>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- COMPARTILHAMENTO -->
+    <section class="perfil-compartilhar">
+
+        <h3>Compartilhar perfil</h3>
+
+        <p>Envie este endereço para outros jogadores.</p>
+
+        <input
+            type="text"
+            value="{{ link_perfil }}"
+            readonly
+            onclick="this.select()"
+        >
+
+    </section>
 
 </div>
 
