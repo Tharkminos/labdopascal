@@ -817,117 +817,143 @@ def google_callback():
 
     return redirect("/")
 # ============== PERFIL ====================
+
 @app.route("/perfil")
-def perfil():
+@app.route("/perfil/<int:usuario_id>")
+def perfil(usuario_id=None):
 
-    try:
+    if "id" not in session:
+        return redirect("/login")
 
-        if "id" not in session:
-            return redirect("/login")
-
+    # Sem ID na URL, abre o próprio perfil.
+    if usuario_id is None:
         usuario_id = session["id"]
 
-        conn = sqlite3.connect("site.db")
-        cursor = conn.cursor()
+    conn = sqlite3.connect("site.db")
+    cursor = conn.cursor()
 
-        cursor.execute(
-            """
-            SELECT
-                usuario,
-                xp,
-                nivel,
-                avatar,
-                bio,
-                streak,
-                ultimo_acesso
-            FROM usuarios
-            WHERE id = ?
-            """,
-            (usuario_id,)
-        )
-
-        resultado = cursor.fetchone()
-
-        if resultado is None:
-            conn.close()
-            return redirect("/login")
-
-        (
+    # Identificação do jogador
+    cursor.execute("""
+        SELECT
             usuario,
-            xp_total,
-            _,
+            email,
+            xp,
             avatar,
             bio,
             streak,
             ultimo_acesso
-        ) = resultado
+        FROM usuarios
+        WHERE id = ?
+    """, (usuario_id,))
 
-        nivel = calcular_nivel(xp_total)
+    resultado = cursor.fetchone()
 
-        cursor.execute(
-            """
-            SELECT COUNT(*)
-            FROM progresso_aulas
-            WHERE usuario_id = ?
-            AND concluida = 1
-            """,
-            (usuario_id,)
-        )
-
-        aulas = cursor.fetchone()[0]
-
-        cursor.execute(
-            """
-            SELECT COUNT(*)
-            FROM user_achievements
-            WHERE usuario_id = ?
-            """,
-            (usuario_id,)
-        )
-
-        conquistas = cursor.fetchone()[0]
-
+    if resultado is None:
         conn.close()
+        return "Jogador não encontrado.", 404
 
-        hoje = str(date.today())
-        ontem = str(date.today() - timedelta(days=1))
+    (
+        usuario,
+        email,
+        xp_total,
+        avatar,
+        bio,
+        streak,
+        ultimo_acesso
+    ) = resultado
 
-        if ultimo_acesso == hoje:
-            emoji = "🔥"
+    nivel = calcular_nivel(xp_total)
 
-        elif ultimo_acesso == ontem:
-            emoji = "⏳"
+    # Aulas concluídas
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM progresso_aulas
+        WHERE usuario_id = ?
+        AND concluida = 1
+    """, (usuario_id,))
 
-        else:
-            emoji = "❌"
+    aulas = cursor.fetchone()[0]
 
-        return render_template(
+    # Conquistas
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM user_achievements
+        WHERE usuario_id = ?
+    """, (usuario_id,))
 
-            "perfil.html",
+    conquistas = cursor.fetchone()[0]
 
-            nome=usuario,
+    # Histórico de tentativas
+    cursor.execute("""
+        SELECT
+            aula,
+            MIN(nota),
+            MAX(nota),
+            COUNT(*),
+            MAX(data)
+        FROM historico_tentativas
+        WHERE usuario_id = ?
+        GROUP BY aula
+        ORDER BY MAX(data) DESC
+    """, (usuario_id,))
 
-            emoji=emoji,
+    historico = []
 
-            xp_total=xp_total,
+    for aula, pior, melhor, tentativas, data in cursor.fetchall():
 
-            nivel=nivel,
+        historico.append({
+            "aula": aula.replace("_", " ").replace("-", " ").title(),
+            "pior_nota": round(pior, 1),
+            "melhor_nota": round(melhor, 1),
+            "tentativas": tentativas,
+            "data": data
+        })
 
-            avatar=avatar,
+    total_tentativas = sum(
+        item["tentativas"] for item in historico
+    )
 
-            bio=bio,
+    conn.close()
 
-            aulas=aulas,
+    # Sequência de acesso
+    hoje = str(date.today())
+    ontem = str(date.today() - timedelta(days=1))
 
-            conquistas=conquistas,
+    if ultimo_acesso == hoje:
+        emoji = "🔥"
+    elif ultimo_acesso == ontem:
+        emoji = "⏳"
+    else:
+        emoji = "❌"
 
-            streak=streak
+    # Link compartilhável do perfil
+    from urllib.parse import quote
 
-        )
+    link_perfil = (
+        request.url_root.rstrip("/")
+        + f"/perfil/{usuario_id}?"
+        + quote(email or "", safe="@.")
+    )
 
-    except Exception as error:
+    return render_template(
+        "perfil.html",
+        nome=usuario,
+        emoji=emoji,
+        xp_total=xp_total,
+        nivel=nivel,
+        avatar=avatar,
+        bio=bio,
+        aulas=aulas,
+        conquistas=conquistas,
+        streak=streak,
+        historico=historico,
+        total_tentativas=total_tentativas,
+        usuario_id=usuario_id,
+        link_perfil=link_perfil
+    )
 
-        return str(error)
+# ============== FIM-PERFIL ================
+# ============== RANKING    ================
 @app.route("/ranking")
 def ranking():
 
