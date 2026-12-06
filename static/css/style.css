@@ -1509,3 +1509,349 @@ canvas{
     margin: 20px auto;
     overflow: hidden;
 }
+
+
+/* =========================================
+   PERFIL DO JOGADOR - LABORATÓRIO DO PASCAL
+========================================= */
+
+.perfil-container {
+    width: min(100% - 30px, 1050px);
+    margin: 30px auto 50px;
+    color: #202b3c;
+}
+
+/* CABEÇALHO */
+
+.perfil-header {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 28px;
+    background: linear-gradient(120deg, #172b4d, #285b82);
+    color: white;
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(20, 40, 70, 0.15);
+}
+
+.perfil-foto {
+    width: 115px;
+    height: 115px;
+    min-width: 115px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.perfil-identidade {
+    flex: 1;
+    min-width: 0;
+}
+
+.perfil-identidade > span {
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    font-weight: 800;
+    opacity: 0.7;
+}
+
+.perfil-identidade h1 {
+    font-size: clamp(1.6rem, 4vw, 2.3rem);
+    margin: 7px 0;
+    overflow-wrap: anywhere;
+}
+
+.perfil-identidade p {
+    margin: 5px 0;
+    color: rgba(255,255,255,0.85);
+    font-size: 0.95rem;
+}
+
+/* ESTATÍSTICAS */
+
+.perfil-estatisticas {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin: 22px 0;
+}
+
+.perfil-card {
+    background: white;
+    border: 1px solid #e7ebf0;
+    border-radius: 15px;
+    padding: 20px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+    box-shadow: 0 3px 12px rgba(20,40,70,0.04);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.perfil-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 18px rgba(20,40,70,0.09);
+}
+
+.perfil-card > span {
+    font-size: 1.6rem;
+}
+
+.perfil-card strong {
+    font-size: 1.65rem;
+    color: #1c4168;
+}
+
+.perfil-card small {
+    color: #788394;
+    font-size: 0.82rem;
+}
+
+/* HISTÓRICO */
+
+.perfil-historico {
+    background: white;
+    border: 1px solid #e7ebf0;
+    border-radius: 18px;
+    padding: 25px;
+    box-shadow: 0 4px 15px rgba(20,40,70,0.04);
+}
+
+.perfil-historico-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.perfil-historico-header > div:first-child > span {
+    color: #52718f;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.perfil-historico-header h2 {
+    margin: 6px 0;
+    font-size: 1.45rem;
+    color: #202b3c;
+}
+
+.perfil-historico-header p {
+    color: #8490a0;
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+.perfil-total-tentativas {
+    background: #edf4fa;
+    border-radius: 13px;
+    padding: 12px 18px;
+    text-align: center;
+    min-width: 125px;
+}
+
+.perfil-total-tentativas strong {
+    display: block;
+    font-size: 1.5rem;
+    color: #245b83;
+}
+
+.perfil-total-tentativas small {
+    color: #718096;
+    font-size: 0.72rem;
+}
+
+/* TABELA */
+
+.perfil-tabela-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.perfil-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.perfil-tabela th {
+    padding: 14px 12px;
+    background: #f4f7fa;
+    color: #627185;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.perfil-tabela th:first-child {
+    border-radius: 9px 0 0 9px;
+}
+
+.perfil-tabela th:last-child {
+    border-radius: 0 9px 9px 0;
+}
+
+.perfil-tabela td {
+    padding: 16px 12px;
+    border-bottom: 1px solid #edf0f4;
+    font-size: 0.9rem;
+}
+
+.perfil-tabela tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.perfil-tabela tbody tr:hover {
+    background: #fafbfd;
+}
+
+.perfil-tabela td strong {
+    color: #29394e;
+}
+
+.perfil-nota-pior {
+    color: #c45b5b;
+    font-weight: 700;
+}
+
+.perfil-nota-melhor {
+    color: #24845e;
+    font-weight: 700;
+}
+
+/* HISTÓRICO VAZIO */
+
+.perfil-sem-historico {
+    text-align: center;
+    padding: 45px 15px;
+    color: #7b8797;
+}
+
+.perfil-sem-historico > span {
+    font-size: 2.5rem;
+}
+
+.perfil-sem-historico h3 {
+    color: #29394e;
+    margin: 12px 0 6px;
+}
+
+.perfil-sem-historico p {
+    max-width: 430px;
+    margin: auto;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+/* COMPARTILHAMENTO */
+
+.perfil-compartilhar {
+    margin-top: 20px;
+    padding: 20px 23px;
+    background: white;
+    border: 1px solid #e7ebf0;
+    border-radius: 15px;
+}
+
+.perfil-compartilhar h3 {
+    margin: 0 0 5px;
+    font-size: 1.05rem;
+}
+
+.perfil-compartilhar p {
+    color: #8490a0;
+    font-size: 0.85rem;
+    margin: 0 0 12px;
+}
+
+.perfil-compartilhar input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #dce3eb;
+    border-radius: 9px;
+    background: #f7f9fb;
+    color: #45617c;
+    font-size: 0.88rem;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+
+    .perfil-container {
+        margin-top: 15px;
+    }
+
+    .perfil-header {
+        padding: 20px;
+        gap: 15px;
+    }
+
+    .perfil-foto {
+        width: 85px;
+        height: 85px;
+        min-width: 85px;
+    }
+
+    .perfil-estatisticas {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .perfil-card {
+        padding: 15px 10px;
+    }
+
+    .perfil-historico {
+        padding: 18px 13px;
+    }
+
+    .perfil-historico-header {
+        align-items: flex-start;
+    }
+
+    .perfil-total-tentativas {
+        min-width: 90px;
+        padding: 10px;
+    }
+
+    .perfil-tabela th,
+    .perfil-tabela td {
+        padding: 12px 9px;
+        font-size: 0.8rem;
+    }
+}
+
+@media (max-width: 420px) {
+
+    .perfil-header {
+        align-items: flex-start;
+    }
+
+    .perfil-foto {
+        width: 65px;
+        height: 65px;
+        min-width: 65px;
+    }
+
+    .perfil-identidade h1 {
+        font-size: 1.4rem;
+    }
+
+    .perfil-historico-header {
+        flex-direction: column;
+    }
+
+    .perfil-total-tentativas {
+        align-self: flex-start;
+    }
+}
