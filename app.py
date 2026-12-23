@@ -35,6 +35,7 @@ import html
 
 app = Flask(__name__)
 from authlib.integrations.flask_client import OAuth
+from gerenciador_arquivos import arquivos_bp
 
 oauth = OAuth(app)
 
@@ -106,6 +107,7 @@ bcrypt = Bcrypt(app)
 mapa_conquistas = {
     "atom": 1
 }
+app.register_blueprint(arquivos_bp)
 app.register_blueprint(admin_bp, url_prefix="/admin")
 # ================= UTIL =================
 def atualizar_banco():
