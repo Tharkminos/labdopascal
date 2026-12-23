@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+
+    <title>Gerenciador de Arquivos</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/gerenciador_arquivos.css') }}">
+</head>
+
+<body>
+
+<div class="app">
+
+    <header class="toolbar">
+        <div class="brand">
+            <span>📁</span>
+            <strong>Gerenciador de Arquivos</strong>
+        </div>
+
+        <div class="actions">
+            <button onclick="criarArquivo()">Novo arquivo</button>
+            <button onclick="criarPasta()">Nova pasta</button>
+            <button onclick="salvarArquivo()" id="saveBtn" disabled>
+                Salvar
+            </button>
+            <button onclick="atualizar()">Atualizar</button>
+        </div>
+    </header>
+
+    <main class="workspace">
+
+        <aside class="sidebar">
+            <div class="sidebar-title">EXPLORADOR</div>
+            <div id="breadcrumb"></div>
+            <div id="fileList"></div>
+        </aside>
+
+        <section class="editor">
+
+            <div class="editor-header">
+                <span id="fileName">Nenhum arquivo aberto</span>
+                <span id="status">Pronto</span>
+            </div>
+
+            <textarea
+                id="textEditor"
+                placeholder="Selecione um arquivo para começar..."
+                spellcheck="false"
+                disabled
+            ></textarea>
+
+            <footer>
+                <span id="filePath">/</span>
+                <span id="charCount">0 caracteres</span>
+            </footer>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+    const CSRF = document.querySelector(
+        'meta[name="csrf-token"]'
+    ).content;
+</script>
+
+<script src="{{ url_for('static', filename='js/gerenciador_arquivos.js') }}"></script>
+
+</body>
+</html>
