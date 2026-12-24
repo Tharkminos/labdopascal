@@ -243,6 +243,11 @@ def criar():
 
 @arquivos_bp.route("/excluir", methods=["POST"])
 @administrador
+
+import shutil
+
+@arquivos_bp.route("/excluir", methods=["POST"])
+@administrador
 def excluir():
 
     verificar_csrf()
@@ -255,8 +260,9 @@ def excluir():
         abort(404)
 
     if caminho.is_dir():
-        caminho.rmdir()
+        shutil.rmtree(caminho)
     else:
         caminho.unlink()
 
     return jsonify({"sucesso": True})
+
