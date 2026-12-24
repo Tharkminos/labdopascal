@@ -1,13 +1,419 @@
 
+/* ==========================================================
+   CONFIGURAÇÕES GERAIS
+========================================================== */
+
+:root {
+    --bg-main: #111318;
+    --bg-sidebar: #181b22;
+    --bg-toolbar: #1c2029;
+    --bg-editor: #111318;
+    --bg-hover: #292f3b;
+    --bg-active: #263b58;
+    --bg-menu: #222832;
+
+    --border: #303642;
+
+    --text-main: #e5e7eb;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+
+    --accent: #5794e8;
+    --accent-hover: #70a8f5;
+
+    --danger: #f87171;
+    --danger-hover: #ef4444;
+
+    --radius: 6px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    overflow: hidden;
+}
+
+
+/* ==========================================================
+   ESTRUTURA PRINCIPAL
+========================================================== */
+
+.app {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+
+/* ==========================================================
+   BARRA SUPERIOR
+========================================================== */
+
+.toolbar {
+    min-height: 58px;
+    padding: 0 18px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+
+    background: var(--bg-toolbar);
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    white-space: nowrap;
+    font-size: 15px;
+}
+
+.brand span {
+    font-size: 21px;
+}
+
+.brand strong {
+    font-weight: 600;
+    letter-spacing: .2px;
+}
+
+
+/* ==========================================================
+   BOTÕES
+========================================================== */
+
+.actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+button {
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+
+    padding: 8px 13px;
+
+    background: #303b4d;
+    color: var(--text-main);
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+
+    cursor: pointer;
+
+    transition:
+        background .15s ease,
+        border-color .15s ease,
+        transform .15s ease;
+}
+
+button:hover:not(:disabled) {
+    background: #40516b;
+    border-color: #526985;
+}
+
+button:active:not(:disabled) {
+    transform: scale(.97);
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+
+/* Botão de salvar */
+
+#saveBtn:not(:disabled) {
+    background: #245b43;
+    border-color: #347b5c;
+}
+
+#saveBtn:not(:disabled):hover {
+    background: #2d7655;
+}
+
+
+/* ==========================================================
+   ÁREA DE TRABALHO
+========================================================== */
+
+.workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+
+/* ==========================================================
+   EXPLORADOR DE ARQUIVOS
+========================================================== */
+
+.sidebar {
+    width: 270px;
+    min-width: 210px;
+    max-width: 40%;
+
+    display: flex;
+    flex-direction: column;
+
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+}
+
+.sidebar-title {
+    padding: 18px 16px 12px;
+
+    color: var(--text-secondary);
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+}
+
+
+/* Caminho atual */
+
+#breadcrumb {
+    padding: 10px 13px;
+
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, .015);
+
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+
+    font-family: monospace;
+    font-size: 11px;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* Lista de arquivos */
+
+#fileList {
+    flex: 1;
+    min-height: 0;
+
+    overflow-y: auto;
+
+    padding: 8px;
+}
+
+
+/* Barra de rolagem */
+
+#fileList::-webkit-scrollbar,
+#textEditor::-webkit-scrollbar {
+    width: 8px;
+}
+
+#fileList::-webkit-scrollbar-thumb,
+#textEditor::-webkit-scrollbar-thumb {
+    background: #394150;
+    border-radius: 10px;
+}
+
+#fileList::-webkit-scrollbar-thumb:hover,
+#textEditor::-webkit-scrollbar-thumb:hover {
+    background: #566174;
+}
+
+
+/* Item da lista */
+
+.file {
+    display: flex;
+    align-items: center;
+
+    min-height: 34px;
+    padding: 7px 9px;
+
+    border-radius: 5px;
+
+    color: #cbd5e1;
+
+    font-size: 12px;
+    line-height: 1.4;
+
+    cursor: pointer;
+
+    overflow-wrap: anywhere;
+
+    transition:
+        background .12s ease,
+        color .12s ease;
+}
+
+.file:hover {
+    background: var(--bg-hover);
+    color: white;
+}
+
+.file.active {
+    background: var(--bg-active);
+    color: #ffffff;
+}
+
+
+/* ==========================================================
+   EDITOR
+========================================================== */
+
+.editor {
+    flex: 1;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    background: var(--bg-editor);
+}
+
+
+/* Cabeçalho do editor */
+
+.editor-header {
+    min-height: 43px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 16px;
+
+    background: var(--bg-toolbar);
+    border-bottom: 1px solid var(--border);
+
+    color: #d1d5db;
+    font-size: 12px;
+}
+
+#fileName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#status {
+    flex-shrink: 0;
+    margin-left: 12px;
+
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+
+/* Área de texto */
+
+#textEditor {
+    flex: 1;
+
+    width: 100%;
+    min-height: 0;
+
+    padding: 22px 25px;
+
+    resize: none;
+    outline: none;
+    border: none;
+
+    background: var(--bg-editor);
+    color: #dce3ed;
+
+    font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.75;
+
+    tab-size: 4;
+
+    white-space: pre;
+    overflow: auto;
+
+    caret-color: var(--accent);
+}
+
+#textEditor::placeholder {
+    color: #606b7c;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+}
+
+#textEditor:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+
+/* ==========================================================
+   RODAPÉ DO EDITOR
+========================================================== */
+
+.editor footer {
+    min-height: 29px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 13px;
+
+    background: var(--bg-toolbar);
+    border-top: 1px solid var(--border);
+
+    color: var(--text-secondary);
+    font-size: 10px;
+}
+
+#filePath {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#charCount {
+    flex-shrink: 0;
+    margin-left: 12px;
+}
+
+
+/* ==========================================================
+   MENU DE CONTEXTO
+========================================================== */
+
 .context-menu {
     display: none;
+
     position: fixed;
     z-index: 9999;
 
     width: 190px;
     padding: 5px;
 
-    background: #222832;
+    background: var(--bg-menu);
     border: 1px solid #3b4554;
     border-radius: 7px;
 
@@ -23,21 +429,130 @@
     padding: 10px;
 
     background: transparent;
-    color: #e5e7eb;
-
-    text-align: left;
-    font-size: 13px;
+    border: none;
     border-radius: 4px;
+
+    color: var(--text-main);
+    text-align: left;
+    font-size: 12px;
 }
 
 .context-menu button:hover {
     background: #354256;
+    border-color: transparent;
 }
 
 .context-menu button.danger {
-    color: #f87171;
+    color: var(--danger);
 }
 
 .context-menu button.danger:hover {
     background: #512b31;
+}
+
+
+/* ==========================================================
+   RESPONSIVIDADE
+========================================================== */
+
+@media (max-width: 850px) {
+
+    .toolbar {
+        padding: 10px 12px;
+        flex-wrap: wrap;
+    }
+
+    .brand {
+        font-size: 13px;
+    }
+
+    .actions {
+        gap: 5px;
+    }
+
+    button {
+        padding: 8px 10px;
+        font-size: 11px;
+    }
+
+    .sidebar {
+        width: 220px;
+        min-width: 160px;
+    }
+
+    #textEditor {
+        padding: 15px;
+        font-size: 12px;
+    }
+}
+
+
+@media (max-width: 550px) {
+
+    body {
+        overflow: hidden;
+    }
+
+    .toolbar {
+        min-height: auto;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .actions button {
+        width: 100%;
+        min-height: 36px;
+    }
+
+    .workspace {
+        min-height: 0;
+    }
+
+    .sidebar {
+        width: 38%;
+        min-width: 115px;
+        max-width: 180px;
+    }
+
+    .sidebar-title {
+        padding: 13px 10px 9px;
+        font-size: 10px;
+    }
+
+    #breadcrumb {
+        padding: 8px;
+        font-size: 10px;
+    }
+
+    #fileList {
+        padding: 5px;
+    }
+
+    .file {
+        padding: 8px 6px;
+        font-size: 11px;
+    }
+
+    .editor-header {
+        padding: 0 9px;
+        font-size: 11px;
+    }
+
+    #textEditor {
+        padding: 12px 9px;
+        font-size: 11px;
+    }
+
+    .editor footer {
+        padding: 0 8px;
+        font-size: 9px;
+    }
 }
