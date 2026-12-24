@@ -580,7 +580,32 @@ window.addEventListener('beforeunload', event => {
         event.returnValue = '';
     }
 });
+// ==========================================================
+// TECLA TAB: INSERIR ESPAÇOS NO EDITOR
+// ==========================================================
 
+editor.addEventListener('keydown', event => {
+    if (event.key !== 'Tab') return;
+
+    event.preventDefault();
+
+    const inicio = editor.selectionStart;
+    const fim = editor.selectionEnd;
+
+    const espacamento = '    ';
+
+    editor.setRangeText(
+        espacamento,
+        inicio,
+        fim,
+        'end'
+    );
+
+    // Dispara o evento input para atualizar o estado de salvamento.
+    editor.dispatchEvent(new Event('input', {
+        bubbles: true
+    }));
+});
 // ==========================================================
 // INICIALIZAÇÃO
 // ==========================================================
