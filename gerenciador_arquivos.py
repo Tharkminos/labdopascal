@@ -8,6 +8,9 @@ from pathlib import Path
 from functools import wraps
 import secrets
 import os
+import shutil
+import tempfile
+
 
 arquivos_bp = Blueprint(
     "gerenciador_arquivos",
@@ -15,13 +18,15 @@ arquivos_bp = Blueprint(
     url_prefix="/admin/arquivos"
 )
 
-# Diretório principal do site
+
+# ==========================================================
+# CONFIGURAÇÕES
+# ==========================================================
+
 BASE_DIR = Path("/var/www/labdopascal").resolve()
 
-# Limite de leitura e edição: 2 MB
 MAX_SIZE = 2 * 1024 * 1024
 
-# Diretórios que não devem aparecer no gerenciador
 BLOQUEADOS = {
     ".git",
     ".venv",
@@ -30,8 +35,18 @@ BLOQUEADOS = {
     "node_modules"
 }
 
+# Arquivos que não devem ser manipulados pelo editor.
+ARQUIVOS_PROTEGIDOS = {
+    "site.db",
+    "app.py",
+    "config.py",
+    "gerenciador_arquivos.py"
+}
 
-# ================= AUTORIZAÇÃO =================
+
+# ==========================================================
+# AUTORIZAÇÃO
+# ==========================================================
 
 def administrador(f):
     @wraps(f)
@@ -40,7 +55,8 @@ def administrador(f):
         if not session.get("id"):
             abort(401)
 
-        if session.get("admin") is not True:
+        # O SQLite pode fornecer 1 como inteiro ou como booleano.
+        if session.get("admin") not in (1, True):
             abort(403)
 
         return f(*args, **kwargs)
@@ -49,13 +65,16 @@ def administrador(f):
 
 
 def verificar_csrf():
+
     token = request.headers.get("X-CSRF-Token")
 
     if not token or token != session.get("arquivos_csrf"):
         abort(403)
 
 
-# ================= SEGURANÇA DE CAMINHOS =================
+# ==========================================================
+# SEGURANÇA DE CAMINHOS
+# ==========================================================
 
 def caminho_seguro(caminho):
 
@@ -78,12 +97,9 @@ def caminho_seguro(caminho):
     if any(parte in BLOQUEADOS for parte in relativo.parts):
         abort(403)
 
-    destino = (BASE_DIR / relativo).resolve()
+    destino = BASE_DIR / relativo
 
-    if not destino.is_relative_to(BASE_DIR):
-        abort(403)
-
-    # Não permitir acesso a links simbólicos
+    # Verifica links simbólicos em todos os componentes.
     atual = BASE_DIR
 
     for parte in relativo.parts:
@@ -92,10 +108,26 @@ def caminho_seguro(caminho):
         if atual.is_symlink():
             abort(403)
 
-    return destino
+    try:
+        destino_resolvido = destino.resolve(strict=False)
+    except (OSError, RuntimeError):
+        abort(403)
+
+    if not destino_resolvido.is_relative_to(BASE_DIR):
+        abort(403)
+
+    return destino_resolvido
 
 
-# ================= INTERFACE =================
+def verificar_arquivo_protegido(caminho):
+
+    if caminho.name in ARQUIVOS_PROTEGIDOS:
+        abort(403)
+
+
+# ==========================================================
+# INTERFACE
+# ==========================================================
 
 @arquivos_bp.route("/")
 @administrador
@@ -110,7 +142,9 @@ def index():
     )
 
 
-# ================= LISTAR DIRETÓRIO =================
+# ==========================================================
+# LISTAR DIRETÓRIO
+# ==========================================================
 
 @arquivos_bp.route("/listar")
 @administrador
@@ -125,22 +159,38 @@ def listar():
 
     arquivos = []
 
-    for item in sorted(
-        diretorio.iterdir(),
-        key=lambda x: (not x.is_dir(), x.name.lower())
-    ):
+    try:
+        itens = sorted(
+            diretorio.iterdir(),
+            key=lambda x: (not x.is_dir(), x.name.lower())
+        )
 
-        if item.name.startswith(".") or item.name in BLOQUEADOS:
-            continue
+        for item in itens:
 
-        if item.is_symlink():
-            continue
+            if item.name.startswith("."):
+                continue
 
-        arquivos.append({
-            "nome": item.name,
-            "diretorio": item.is_dir(),
-            "tamanho": item.stat().st_size if item.is_file() else 0
-        })
+            if item.name in BLOQUEADOS:
+                continue
+
+            if item.is_symlink():
+                continue
+
+            if item.is_dir():
+                tamanho = 0
+            elif item.is_file():
+                tamanho = item.stat().st_size
+            else:
+                continue
+
+            arquivos.append({
+                "nome": item.name,
+                "diretorio": item.is_dir(),
+                "tamanho": tamanho
+            })
+
+    except OSError:
+        abort(403)
 
     return jsonify({
         "caminho": caminho,
@@ -148,25 +198,38 @@ def listar():
     })
 
 
-# ================= ABRIR ARQUIVO =================
+# ==========================================================
+# ABRIR ARQUIVO
+# ==========================================================
 
 @arquivos_bp.route("/abrir")
 @administrador
 def abrir():
 
     caminho = request.args.get("caminho", "")
+
     arquivo = caminho_seguro(caminho)
 
     if not arquivo.is_file():
         abort(404)
 
+    verificar_arquivo_protegido(arquivo)
+
     if arquivo.stat().st_size > MAX_SIZE:
-        return jsonify({"erro": "Arquivo muito grande"}), 413
+        return jsonify({
+            "erro": "Arquivo muito grande"
+        }), 413
 
     try:
         conteudo = arquivo.read_text(encoding="utf-8")
+
     except UnicodeDecodeError:
-        return jsonify({"erro": "Arquivo não é texto UTF-8"}), 415
+        return jsonify({
+            "erro": "Arquivo não é texto UTF-8"
+        }), 415
+
+    except OSError:
+        abort(403)
 
     return jsonify({
         "nome": arquivo.name,
@@ -174,7 +237,9 @@ def abrir():
     })
 
 
-# ================= SALVAR ARQUIVO =================
+# ==========================================================
+# SALVAR ARQUIVO
+# ==========================================================
 
 @arquivos_bp.route("/salvar", methods=["POST"])
 @administrador
@@ -191,29 +256,50 @@ def salvar():
         abort(400)
 
     if len(conteudo.encode("utf-8")) > MAX_SIZE:
-        return jsonify({"erro": "Arquivo muito grande"}), 413
+        return jsonify({
+            "erro": "Arquivo muito grande"
+        }), 413
 
     arquivo = caminho_seguro(caminho)
 
     if not arquivo.is_file():
         abort(404)
 
-    temporario = arquivo.with_name(
-        arquivo.name + ".tmp"
-    )
+    verificar_arquivo_protegido(arquivo)
+
+    temporario = None
 
     try:
-        temporario.write_text(conteudo, encoding="utf-8")
+        # Cria arquivo temporário exclusivo no mesmo diretório.
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=arquivo.parent,
+            prefix=".editor_",
+            suffix=".tmp",
+            delete=False
+        ) as temp:
+
+            temporario = Path(temp.name)
+            temp.write(conteudo)
+
         os.replace(temporario, arquivo)
 
+    except OSError:
+        abort(500)
+
     finally:
-        if temporario.exists():
+        if temporario and temporario.exists():
             temporario.unlink()
 
-    return jsonify({"sucesso": True})
+    return jsonify({
+        "sucesso": True
+    })
 
 
-# ================= CRIAR ARQUIVO =================
+# ==========================================================
+# CRIAR ARQUIVOS E PASTAS
+# ==========================================================
 
 @arquivos_bp.route("/criar", methods=["POST"])
 @administrador
@@ -225,26 +311,43 @@ def criar():
 
     caminho = caminho_seguro(dados.get("caminho"))
 
+    if caminho == BASE_DIR:
+        abort(403)
+
+    verificar_arquivo_protegido(caminho)
+
     if caminho.exists():
-        return jsonify({"erro": "Já existe"}), 409
+        return jsonify({
+            "erro": "Já existe um arquivo ou pasta com esse nome"
+        }), 409
 
     if not caminho.parent.is_dir():
         abort(404)
 
-    if dados.get("tipo") == "pasta":
-        caminho.mkdir()
-    else:
-        caminho.touch()
+    try:
+        if dados.get("tipo") == "pasta":
+            caminho.mkdir()
+        elif dados.get("tipo") == "arquivo":
+            caminho.touch(exist_ok=False)
+        else:
+            abort(400)
 
-    return jsonify({"sucesso": True})
+    except FileExistsError:
+        return jsonify({
+            "erro": "Já existe"
+        }), 409
+
+    except OSError:
+        abort(403)
+
+    return jsonify({
+        "sucesso": True
+    })
 
 
-# ================= EXCLUIR =================
-
-@arquivos_bp.route("/excluir", methods=["POST"])
-@administrador
-
-import shutil
+# ==========================================================
+# EXCLUIR ARQUIVOS E PASTAS
+# ==========================================================
 
 @arquivos_bp.route("/excluir", methods=["POST"])
 @administrador
@@ -259,10 +362,74 @@ def excluir():
     if caminho == BASE_DIR or not caminho.exists():
         abort(404)
 
-    if caminho.is_dir():
-        shutil.rmtree(caminho)
-    else:
-        caminho.unlink()
+    verificar_arquivo_protegido(caminho)
 
-    return jsonify({"sucesso": True})
+    try:
+        if caminho.is_dir():
+            shutil.rmtree(caminho)
+        else:
+            caminho.unlink()
 
+    except OSError:
+        abort(403)
+
+    return jsonify({
+        "sucesso": True
+    })
+
+
+# ==========================================================
+# RENOMEAR ARQUIVOS E PASTAS
+# ==========================================================
+
+@arquivos_bp.route("/renomear", methods=["POST"])
+@administrador
+def renomear():
+
+    verificar_csrf()
+
+    dados = request.get_json(silent=True) or {}
+
+    origem = caminho_seguro(dados.get("origem"))
+
+    nome = dados.get("nome")
+
+    if not isinstance(nome, str) or not nome.strip():
+        abort(400)
+
+    nome = nome.strip()
+
+    if (
+        nome in {".", ".."}
+        or "/" in nome
+        or "\\" in nome
+        or "\x00" in nome
+        or nome.startswith(".")
+    ):
+        abort(400)
+
+    if not origem.exists() or origem == BASE_DIR:
+        abort(404)
+
+    verificar_arquivo_protegido(origem)
+
+    destino = caminho_seguro(
+        str(origem.parent.relative_to(BASE_DIR) / nome)
+    )
+
+    verificar_arquivo_protegido(destino)
+
+    if destino.exists():
+        return jsonify({
+            "erro": "Já existe um arquivo com esse nome"
+        }), 409
+
+    try:
+        origem.rename(destino)
+
+    except OSError:
+        abort(403)
+
+    return jsonify({
+        "sucesso": True
+    })
